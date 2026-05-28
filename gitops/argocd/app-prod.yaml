@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-app-prod
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/your-org/production-eks-devsecops-platform.git
+      targetRevision: main
+      path: helm/platform-app
+      helm:
+        releaseName: platform-app
+        valueFiles:
+          - values.yaml
+          - $values/gitops/environments/prod/app-values.yaml
+    - repoURL: https://github.com/your-org/production-eks-devsecops-platform.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: platform-prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - ApplyOutOfSyncOnly=true
+

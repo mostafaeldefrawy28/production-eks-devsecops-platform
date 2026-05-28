@@ -1,0 +1,41 @@
+# OS/editor noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Java/Maven
+app/target/
+*.class
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Terraform
+**/.terraform/
+**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+terraform.tfvars
+*.auto.tfvars
+*.auto.tfvars.json
+
+# Tool reports
+reports/
+trivy-*.json
+trivy-*.sarif
+dependency-check-report.*
+checkov-report.*
+
+# Kubernetes generated manifests
+rendered/
+*.kubeconfig
+

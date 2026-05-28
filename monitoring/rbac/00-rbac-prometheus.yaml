@@ -1,0 +1,242 @@
+---
+# Enhanced RBAC for monitoring namespace with least-privilege principle
+# File: monitoring/rbac/00-rbac-prometheus.yaml
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    name: monitoring
+    # Baseline allows observability components such as node-exporter while
+    # auditing stricter restricted-mode violations for follow-up hardening.
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+
+---
+# Prometheus RBAC - read-only access to metrics endpoints
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus
+rules:
+  # Read-only access to nodes and metrics
+  - apiGroups: [""]
+    resources:
+      - nodes
+      - nodes/proxy
+      - services
+      - endpoints
+      - pods
+    verbs:
+      - get
+      - list
+      - watch
+  
+  # Kubelet metrics
+  - apiGroups: [""]
+    resources:
+      - nodes/metrics
+      - nodes/stats
+    verbs:
+      - get
+  
+  # Pod logs (optional for Loki integration)
+  - apiGroups: [""]
+    resources:
+      - pods/log
+    verbs:
+      - get
+  
+  # ConfigMap access for recording rules
+  - apiGroups: [""]
+    resources:
+      - configmaps
+    verbs:
+      - get
+    # Restrict to monitoring namespace
+    resourceNames:
+      - prometheus-rules
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: prometheus
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: monitoring
+
+---
+# Fluent Bit / Promtail RBAC - minimal pod metadata access
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: fluent-bit
+rules:
+  # Minimal access for Kubernetes metadata enrichment
+  - apiGroups: [""]
+    resources:
+      - pods
+      - namespaces
+    verbs:
+      - get
+      - list
+      - watch
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: fluent-bit
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: fluent-bit
+subjects:
+  - kind: ServiceAccount
+    name: fluent-bit
+    namespace: monitoring
+
+---
+# Resource quotas on monitoring namespace
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: monitoring-quota
+  namespace: monitoring
+spec:
+  hard:
+    # Prevent resource exhaustion
+    requests.cpu: "5"
+    requests.memory: "10Gi"
+    limits.cpu: "10"
+    limits.memory: "20Gi"
+    pods: "50"
+    persistentvolumeclaims: "10"
+
+---
+# Limit ranges to enforce minimum/maximum resources
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: monitoring-limits
+  namespace: monitoring
+spec:
+  limits:
+    # Container limits
+    - type: Container
+      min:
+        cpu: 10m
+        memory: 32Mi
+      max:
+        cpu: 2000m
+        memory: 4Gi
+      defaultRequest:
+        cpu: 100m
+        memory: 128Mi
+      default:
+        cpu: 500m
+        memory: 512Mi
+    
+    # Pod limits
+    - type: Pod
+      min:
+        cpu: 10m
+        memory: 32Mi
+      max:
+        cpu: 4000m
+        memory: 8Gi
+
+---
+# Network Policy - restrict egress/ingress for monitoring namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: monitoring-network-policy
+  namespace: monitoring
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  
+  # Allow ingress from Prometheus scraping
+  ingress:
+    # From Prometheus in same namespace
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 3100  # Loki
+        - protocol: TCP
+          port: 9090  # Prometheus
+        - protocol: TCP
+          port: 9093  # Alertmanager
+        - protocol: TCP
+          port: 3101  # Promtail metrics
+    
+    # From any pod with prometheus scrape annotation
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 8080   # App metrics
+        - protocol: TCP
+          port: 8888   # Collector metrics
+  
+  # Allow egress to monitoring services and external APIs
+  egress:
+    # To other monitoring components
+    - to:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 3100
+        - protocol: TCP
+          port: 9090
+        - protocol: TCP
+          port: 9093
+    
+    # To Kubernetes API
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443
+    
+    # To kubelet
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 10250
+    
+    # To external logging/metrics endpoints (if configured)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 80
+    
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

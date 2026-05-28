@@ -1,0 +1,27 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: platform-app
+
+platform:
+  greeting: ${APP_GREETING:Production EKS DevSecOps Platform}
+  environment: ${APP_ENVIRONMENT:local}
+  version: ${APP_VERSION:local}
+  external-api-url: ${APP_EXTERNAL_API_URL:https://api.example.com}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+

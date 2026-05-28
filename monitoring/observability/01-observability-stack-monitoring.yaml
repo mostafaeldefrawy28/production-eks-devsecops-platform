@@ -1,0 +1,257 @@
+---
+# Monitoring-of-Monitoring ServiceMonitors and PrometheusRules
+# File: monitoring/observability/01-observability-stack-monitoring.yaml
+
+# ServiceMonitor for Prometheus self-monitoring
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: prometheus-self
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: prometheus
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+      app.kubernetes.io/instance: kube-prometheus-stack
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+
+---
+# ServiceMonitor for Alertmanager
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: alertmanager
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: alertmanager
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+
+---
+# ServiceMonitor for Loki
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: loki
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: loki
+    release: loki-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: loki
+  endpoints:
+    - port: http-metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+
+---
+# ServiceMonitor for Promtail
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: promtail
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: promtail
+    release: loki-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: promtail
+  endpoints:
+    - port: http-metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+
+---
+# ServiceMonitor for Grafana
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: grafana
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: grafana
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  endpoints:
+    - port: service
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+
+---
+# PrometheusRule for observability stack health
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: observability-stack-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: observability.health
+      interval: 30s
+      rules:
+        # Critical: Prometheus scrape failures
+        - alert: PrometheusScrapeFailing
+          expr: |
+            up{job=~".*prometheus.*"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            component: prometheus
+          annotations:
+            summary: "Prometheus is not scraping metrics"
+            description: "Prometheus in {{ $labels.namespace }} has not ingested metrics for 5+ minutes."
+
+        # Critical: Alertmanager pending alerts
+        - alert: AlertmanagerFailedNotifications
+          expr: |
+            increase(alertmanager_notifications_failed_total[5m]) > 0
+          for: 5m
+          labels:
+            severity: critical
+            component: alertmanager
+          annotations:
+            summary: "Alertmanager failed to send notifications"
+            description: "Alertmanager in {{ $labels.namespace }} is failing to send alerts. Check configuration and external APIs."
+
+        # Warning: Loki lag
+        - alert: LokiUnavailable
+          expr: |
+            up{job="loki"} == 0
+          for: 10m
+          labels:
+            severity: warning
+            component: loki
+          annotations:
+            summary: "Loki is unavailable"
+            description: "Prometheus cannot scrape Loki for 10+ minutes. Check Loki pods, service labels, and NetworkPolicies."
+
+        # Warning: Promtail dropped logs
+        - alert: PromtailDroppedLogs
+          expr: |
+            increase(promtail_dropped_log_lines_total[5m]) > 100
+          for: 5m
+          labels:
+            severity: warning
+            component: promtail
+          annotations:
+            summary: "Promtail is dropping logs"
+            description: "Promtail in {{ $labels.namespace }} has dropped {{$value}} logs in the last 5 minutes. Check resources and configuration."
+
+        # Warning: Grafana dashboard errors
+        - alert: GrafanaErrorsHigh
+          expr: |
+            sum(increase(grafana_http_request_duration_seconds_count{status=~"5.."}[5m])) > 10
+          for: 10m
+          labels:
+            severity: warning
+            component: grafana
+          annotations:
+            summary: "Grafana is experiencing errors"
+            description: "Grafana in {{ $labels.namespace }} is returning errors. Check logs for configuration issues."
+
+        # Critical: Prometheus TSDB issues
+        - alert: PrometheusConfigReloadFailing
+          expr: |
+            prometheus_config_last_reload_successful == 0
+          for: 5m
+          labels:
+            severity: critical
+            component: prometheus
+          annotations:
+            summary: "Prometheus config reload failed"
+            description: "Prometheus in {{ $labels.namespace }} failed to reload configuration. Check YAML syntax and restart."
+
+        # Warning: High Prometheus cardinality
+        - alert: PrometheusHighCardinality
+          expr: |
+            prometheus_tsdb_head_series > 1000000
+          for: 30m
+          labels:
+            severity: warning
+            component: prometheus
+          annotations:
+            summary: "Prometheus has high metric cardinality"
+            description: "Prometheus in {{ $labels.namespace }} has created {{$value}} metric chunks. Consider metric relabeling to reduce cardinality."
+
+        # Warning: Alertmanager memory high
+        - alert: AlertmanagerMemoryHigh
+          expr: |
+            process_resident_memory_bytes{job="alertmanager"} > 500000000
+          for: 10m
+          labels:
+            severity: warning
+            component: alertmanager
+          annotations:
+            summary: "Alertmanager memory usage is high"
+            description: "Alertmanager in {{ $labels.namespace }} is using {{$value | humanize}}B of memory. Consider investigating memory leaks."
+
+---
+# Service for exposing observability metrics
+apiVersion: v1
+kind: Service
+metadata:
+  name: observability-metrics
+  namespace: monitoring
+  labels:
+    app: observability-stack
+spec:
+  selector:
+    app: observability-stack
+  ports:
+    - name: metrics
+      port: 9090
+      targetPort: 9090
+  type: ClusterIP
+
+---
+# PodMonitor to discover all pods in monitoring namespace
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: monitoring-namespace
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels: {}  # Match all pods in namespace
+  namespaceSelector:
+    matchNames:
+      - monitoring
+  podMetricsEndpoints:
+    - port: http
+      interval: 30s
+      scrapeTimeout: 10s
+    - port: metrics
+      interval: 30s
+      scrapeTimeout: 10s
+    - port: prometheus
+      interval: 30s
+      scrapeTimeout: 10s

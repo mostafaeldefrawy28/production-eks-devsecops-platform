@@ -1,0 +1,18 @@
+scan:
+  scanners:
+    - vuln
+    - secret
+    - misconfig
+
+severity:
+  - HIGH
+  - CRITICAL
+
+ignore-unfixed: true
+timeout: 10m
+
+cache:
+  dir: .trivycache
+
+format: table
+

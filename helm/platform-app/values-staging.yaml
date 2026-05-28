@@ -1,0 +1,32 @@
+global:
+  environment: staging
+
+namespace:
+  name: platform-staging
+
+image:
+  repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/platform-app
+  tag: "staging-latest"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+config:
+  appGreeting: Production EKS DevSecOps Platform - Staging
+  externalApiUrl: https://api.staging.example.com
+
+ingress:
+  hosts:
+    - host: app.staging.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: platform-app-staging-tls
+      hosts:
+        - app.staging.example.com
+
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 6
+

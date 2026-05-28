@@ -1,0 +1,122 @@
+# Enhanced Loki Stack - Production Ready Log Aggregation
+
+loki:
+  enabled: true
+  
+  # Authentication
+  auth_enabled: true
+  
+  # Persistence - 50GB for production log volume
+  persistence:
+    enabled: true
+    size: 50Gi
+    storageClassName: gp3
+  
+  # Resource limits
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  
+  # Security context
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  
+  # Loki limits and retention
+  limits_config:
+    retention_period: 720h  # 30 days
+    max_streams_per_user: 1000
+    ingestion_rate_mb: 100
+    ingestion_burst_size_mb: 150
+  
+  # Schema config
+  config:
+    limits_config:
+      retention_period: 720h  # 30 days
+
+# Promtail - Log shipper DaemonSet
+promtail:
+  enabled: true
+  
+  # Deploy on all nodes
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "3101"
+  
+  # Resources
+  resources:
+    requests:
+      cpu: 50m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+  
+  # Security context
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  
+  # Promtail configuration
+  config:
+    clients:
+      - url: http://loki:3100/loki/api/v1/push
+    
+    # Enhanced scrape configuration
+    scrape_configs:
+      - job_name: kubernetes-pods
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          # Extract kubernetes metadata
+          - source_labels: [__meta_kubernetes_namespace]
+            action: replace
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_name]
+            action: replace
+            target_label: pod
+          - source_labels: [__meta_kubernetes_pod_container_name]
+            action: replace
+            target_label: container
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            action: replace
+            target_label: app
+          # Drop system namespaces
+          - source_labels: [__meta_kubernetes_namespace]
+            action: drop
+            regex: (kube-system|kube-public|kube-node-lease)
+        pipeline_stages:
+          # Parse JSON logs
+          - json:
+              expressions:
+                timestamp: timestamp
+                level: level
+                message: message
+          # Parse timestamp
+          - timestamp:
+              source: timestamp
+              format: "2006-01-02T15:04:05.000Z07:00"
+          # Extract labels
+          - labels:
+              level:
+              app:
+          # Drop debug logs in prod
+          - drop:
+              expression: '.*level.*=.*DEBUG'
+
+grafana:
+  enabled: false
+
+prometheus:
+  enabled: false
+

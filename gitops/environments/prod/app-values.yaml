@@ -1,0 +1,48 @@
+global:
+  environment: prod
+
+namespace:
+  create: true
+  name: platform-prod
+
+image:
+  repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/platform-app
+  tag: "prod-bootstrap"
+  pullPolicy: IfNotPresent
+
+replicaCount: 3
+
+config:
+  appGreeting: Production EKS DevSecOps Platform
+  externalApiUrl: https://api.example.com
+
+secret:
+  create: true
+  demoSecret: replace-with-external-secrets-or-sealed-secrets
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+ingress:
+  hosts:
+    - host: app.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: platform-app-prod-tls
+      hosts:
+        - app.example.com
+
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 10
+
+pdb:
+  minAvailable: 2
+

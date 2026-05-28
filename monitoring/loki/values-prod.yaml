@@ -1,0 +1,32 @@
+# Production environment overrides for Loki stack.
+# Base: monitoring/loki/loki-stack-values.yaml
+
+loki:
+  limits_config:
+    retention_period: 720h  # 30 days
+
+  config:
+    limits_config:
+      retention_period: 720h
+
+  persistence:
+    size: 100Gi
+    storageClassName: gp3-prod
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+
+promtail:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+

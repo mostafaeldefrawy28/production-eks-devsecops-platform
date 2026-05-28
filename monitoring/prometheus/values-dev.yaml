@@ -1,0 +1,60 @@
+# Development environment overrides for kube-prometheus-stack
+# Base: monitoring/prometheus/kube-prometheus-stack-values.yaml
+
+prometheus:
+  prometheusSpec:
+    # Reduced resources for dev
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1Gi
+      limits:
+        cpu: 1000m
+        memory: 2Gi
+    
+    # Shorter retention in dev
+    retention: 7d
+    retentionSize: "10GB"
+    
+    # Single replica in dev (acceptable for non-prod)
+    replicas: 1
+    
+    # Reduced storage
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          resources:
+            requests:
+              storage: 20Gi
+
+alertmanager:
+  alertmanagerSpec:
+    # Single replica in dev
+    replicas: 1
+    
+    # Reduced storage
+    storage:
+      volumeClaimTemplate:
+        spec:
+          resources:
+            requests:
+              storage: 5Gi
+
+grafana:
+  # Single replica in dev
+  replicas: 1
+  
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  
+  persistence:
+    size: 5Gi
+
+# Node affinity relaxed for dev
+affinity:
+  nodeAffinity: {}  # Allow scheduling on any nodes

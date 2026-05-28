@@ -1,0 +1,10 @@
+{{- if .Values.namespace.create }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ include "platform-app.namespace" . }}
+  labels:
+    name: {{ include "platform-app.namespace" . }}
+    platform.example.com/environment: {{ .Values.global.environment | quote }}
+{{- end }}
+
