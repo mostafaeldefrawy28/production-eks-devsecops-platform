@@ -1,0 +1,176 @@
+stages:
+  - lint
+  - test
+  - package
+  - security
+  - image
+  - helm
+  - monitoring
+  - gitops
+
+variables:
+  AWS_REGION: "us-east-1"
+  AWS_ACCOUNT_ID: "123456789012"
+  ECR_REPOSITORY: "platform-app"
+  TARGET_ENV: "dev"
+  IMAGE_TAG: "${TARGET_ENV}-${CI_PIPELINE_IID}-${CI_COMMIT_SHORT_SHA}"
+  IMAGE_URI: "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${IMAGE_TAG}"
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+
+cache:
+  paths:
+    - app/.m2/repository
+
+lint:
+  stage: lint
+  image: maven:3.9.9-eclipse-temurin-17
+  script:
+    - cd app
+    - mvn -B -DskipTests checkstyle:checkstyle
+
+yaml-lint:
+  stage: lint
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache yamllint
+  script:
+    - yamllint -d relaxed helm/ monitoring/ gitops/ || true
+
+monitoring-rules-validate:
+  stage: lint
+  image: python:3.12-alpine
+  before_script:
+    - apk add --no-cache prometheus py3-yaml
+  script:
+    - echo "Validating Prometheus alert rules syntax..."
+    - python scripts/check-prometheus-rules.py monitoring/prometheus/rules-platform-app.yaml monitoring/observability/01-observability-stack-monitoring.yaml
+
+unit-test:
+  stage: test
+  image: maven:3.9.9-eclipse-temurin-17
+  script:
+    - cd app
+    - mvn -B test
+  artifacts:
+    when: always
+    reports:
+      junit: app/target/surefire-reports/*.xml
+
+package:
+  stage: package
+  image: maven:3.9.9-eclipse-temurin-17
+  script:
+    - cd app
+    - mvn -B clean package
+  artifacts:
+    paths:
+      - app/target/platform-app.jar
+
+sonarqube:
+  stage: security
+  image: maven:3.9.9-eclipse-temurin-17
+  script:
+    - cd app
+    - mvn -B sonar:sonar -Dsonar.host.url="${SONAR_HOST_URL}" -Dsonar.token="${SONAR_TOKEN}" -Dsonar.projectKey=production-eks-devsecops-platform
+  rules:
+    - if: '$SONAR_HOST_URL && $SONAR_TOKEN'
+
+trivy-filesystem:
+  stage: security
+  image:
+    name: aquasec/trivy:0.56.2
+    entrypoint: [""]
+  script:
+    - trivy fs --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output trivy-fs.sarif .
+  artifacts:
+    when: always
+    paths:
+      - trivy-fs.sarif
+
+docker-build-push:
+  stage: image
+  image: docker:27.3.1
+  services:
+    - docker:27.3.1-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  before_script:
+    - apk add --no-cache aws-cli
+    - aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+  script:
+    - docker build -t "${IMAGE_URI}" app
+    - docker push "${IMAGE_URI}"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+trivy-image:
+  stage: image
+  image:
+    name: aquasec/trivy:0.56.2
+    entrypoint: [""]
+  script:
+    - trivy image --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output trivy-image.sarif "${IMAGE_URI}"
+  artifacts:
+    when: always
+    paths:
+      - trivy-image.sarif
+  needs:
+    - docker-build-push
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+helm-validate:
+  stage: helm
+  image:
+    name: alpine/helm:3.16.2
+    entrypoint: [""]
+  script:
+    - mkdir -p rendered
+    - helm lint helm/platform-app -f "gitops/environments/${TARGET_ENV}/app-values.yaml"
+    - helm template "platform-app-${TARGET_ENV}" helm/platform-app -f "gitops/environments/${TARGET_ENV}/app-values.yaml" --namespace "platform-${TARGET_ENV}" > "rendered/platform-app-${TARGET_ENV}.yaml"
+  artifacts:
+    paths:
+      - rendered/
+
+monitoring-helm-validate:
+  stage: monitoring
+  image:
+    name: alpine/helm:3.16.2
+    entrypoint: [""]
+  before_script:
+    - helm repo add prometheus-community https://prometheus-community.github.io/helm-charts || true
+    - helm repo add grafana https://grafana.github.io/helm-charts || true
+    - helm repo update || true
+  script:
+    - echo "Validating monitoring Helm values..."
+    - helm template kube-prometheus-stack prometheus-community/kube-prometheus-stack --version 54.2.2 --namespace monitoring -f monitoring/prometheus/kube-prometheus-stack-values.yaml -f monitoring/prometheus/values-${TARGET_ENV}.yaml > /tmp/kube-prometheus-stack.yaml
+    - helm template loki-stack grafana/loki-stack --version 2.10.3 --namespace monitoring -f monitoring/loki/loki-stack-values.yaml -f monitoring/loki/values-${TARGET_ENV}.yaml > /tmp/loki-stack.yaml
+    - echo "Monitoring Helm validation completed"
+
+prometheus-rules-test:
+  stage: monitoring
+  image: python:3.12-alpine
+  before_script:
+    - apk add --no-cache prometheus py3-yaml
+  script:
+    - echo "Testing Prometheus alert rules..."
+    - python scripts/check-prometheus-rules.py monitoring/prometheus/rules-platform-app.yaml monitoring/observability/01-observability-stack-monitoring.yaml
+
+gitops-update:
+  stage: gitops
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache git sed
+  script:
+    - VALUES_FILE="gitops/environments/${TARGET_ENV}/app-values.yaml"
+    - IMAGE_REPOSITORY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}"
+    - 'sed -i -E "s#^  repository: .*#  repository: ${IMAGE_REPOSITORY}#" "${VALUES_FILE}"'
+    - 'sed -i -E "s#^  tag: .*#  tag: \"${IMAGE_TAG}\"#" "${VALUES_FILE}"'
+    - git config user.email "gitlab-ci-platform@example.com"
+    - git config user.name "gitlab-ci-platform"
+    - git add "${VALUES_FILE}"
+    - git diff --cached --quiet || git commit -m "chore(gitops): promote ${TARGET_ENV} to ${IMAGE_TAG}"
+    - git push "https://${GITLAB_USER_LOGIN}:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:${CI_COMMIT_BRANCH}"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual

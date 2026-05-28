@@ -1,0 +1,19 @@
+# Development environment overrides for Loki stack
+# Base: monitoring/loki/loki-stack-values.yaml
+
+loki:
+  # Short retention in dev
+  limits_config:
+    retention_period: 72h  # 3 days
+
+  persistence:
+    size: 10Gi
+
+promtail:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 16Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi

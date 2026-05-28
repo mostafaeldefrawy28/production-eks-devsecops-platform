@@ -1,0 +1,357 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-app-rules
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    # ==========================================================
+    # APPLICATION-LEVEL ALERTS
+    # ==========================================================
+    - name: platform-app.availability
+      interval: 30s
+      rules:
+        # Critical: App endpoints down
+        - alert: PlatformAppEndpointDown
+          expr: up{job=~".*platform-app.*"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            component: platform-app
+          annotations:
+            summary: "Platform app endpoint is down"
+            description: "Prometheus cannot scrape platform-app in {{ $labels.namespace }}. Check app deployment status."
+
+        # Warning: High HTTP error rate
+        - alert: PlatformAppHttp5xxErrors
+          expr: |
+            sum(rate(http_server_requests_seconds_count{application="platform-app",status=~"5.."}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{application="platform-app"}[5m]))
+            > 0.05
+          for: 5m
+          labels:
+            severity: warning
+            component: platform-app
+          annotations:
+            summary: "Platform app high error rate"
+            description: "More than 5% of platform-app requests are returning 5xx errors for 5+ minutes."
+
+        # Warning: High 4xx error rate
+        - alert: PlatformAppHttp4xxErrors
+          expr: |
+            sum(rate(http_server_requests_seconds_count{application="platform-app",status=~"4.."}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{application="platform-app"}[5m]))
+            > 0.10
+          for: 10m
+          labels:
+            severity: warning
+            component: platform-app
+          annotations:
+            summary: "Platform app high 4xx rate"
+            description: "More than 10% of platform-app requests are returning 4xx errors for 10+ minutes."
+
+        # Warning: High request latency
+        - alert: PlatformAppHighLatency
+          expr: |
+            histogram_quantile(0.95,
+              sum(rate(http_server_requests_seconds_bucket{application="platform-app"}[5m])) by (le)
+            ) > 1.0
+          for: 5m
+          labels:
+            severity: warning
+            component: platform-app
+          annotations:
+            summary: "Platform app p95 latency is high"
+            description: "95th percentile latency for platform-app is above 1 second for 5+ minutes."
+
+    # ==========================================================
+    # KUBERNETES POD & DEPLOYMENT ALERTS
+    # ==========================================================
+    - name: platform-app.kubernetes
+      interval: 30s
+      rules:
+        # Critical: Pod crash looping
+        - alert: PlatformPodCrashLooping
+          expr: |
+            increase(kube_pod_container_status_restarts_total{namespace=~"platform-.*"}[15m]) > 3
+          for: 5m
+          labels:
+            severity: critical
+            component: kubernetes
+          annotations:
+            summary: "Pod {{ $labels.pod }} is crash looping"
+            description: "Pod {{ $labels.pod }} in {{ $labels.namespace }} restarted {{$value}} times in 15 minutes."
+
+        # Warning: Pod not running
+        - alert: PlatformPodNotRunning
+          expr: |
+            kube_pod_status_phase{namespace=~"platform-.*", phase!="Running"} == 1
+          for: 10m
+          labels:
+            severity: warning
+            component: kubernetes
+          annotations:
+            summary: "Pod {{ $labels.pod }} is not running"
+            description: "Pod {{ $labels.pod }} in {{ $labels.namespace }} is in {{ $labels.phase }} state for 10+ minutes."
+
+        # Warning: Deployment replica mismatch
+        - alert: PlatformDeploymentReplicaMismatch
+          expr: |
+            kube_deployment_status_replicas_available{namespace=~"platform-.*"}
+            <
+            kube_deployment_spec_replicas{namespace=~"platform-.*"}
+          for: 10m
+          labels:
+            severity: warning
+            component: kubernetes
+          annotations:
+            summary: "Deployment {{ $labels.deployment }} replica mismatch"
+            description: "Deployment {{ $labels.deployment }} in {{ $labels.namespace }} has {{$value}} available replicas, expected {{ $value }}."
+
+        # Warning: StatefulSet replica mismatch
+        - alert: PlatformStatefulSetReplicaMismatch
+          expr: |
+            kube_statefulset_status_replicas_ready{namespace=~"platform-.*"}
+            <
+            kube_statefulset_status_replicas{namespace=~"platform-.*"}
+          for: 10m
+          labels:
+            severity: warning
+            component: kubernetes
+          annotations:
+            summary: "StatefulSet {{ $labels.statefulset }} replica mismatch"
+            description: "StatefulSet {{ $labels.statefulset }} has {{$value}} ready replicas."
+
+        # Warning: Job failed
+        - alert: PlatformJobFailed
+          expr: |
+            kube_job_status_failed{namespace=~"platform-.*"} > 0
+          for: 5m
+          labels:
+            severity: warning
+            component: kubernetes
+          annotations:
+            summary: "Job {{ $labels.job_name }} failed"
+            description: "Job {{ $labels.job_name }} in {{ $labels.namespace }} has failed status."
+
+    # ==========================================================
+    # RESOURCE UTILIZATION ALERTS
+    # ==========================================================
+    - name: platform-app.resources
+      interval: 30s
+      rules:
+        # Warning: High CPU usage
+        - alert: PlatformHighCpuUsage
+          expr: |
+            sum by (namespace, pod) (
+              rate(container_cpu_usage_seconds_total{namespace=~"platform-.*",container!="",container!="POD"}[5m])
+            )
+            /
+            sum by (namespace, pod) (
+              kube_pod_container_resource_requests{namespace=~"platform-.*",resource="cpu"}
+            )
+            > 0.8
+          for: 10m
+          labels:
+            severity: warning
+            component: resources
+          annotations:
+            summary: "Pod {{ $labels.pod }} CPU saturation"
+            description: "Pod {{ $labels.pod }} in {{ $labels.namespace }} is using {{$value | humanizePercentage}} of requested CPU for 10+ minutes."
+
+        # Warning: High memory usage
+        - alert: PlatformHighMemoryUsage
+          expr: |
+            sum by (namespace, pod) (
+              container_memory_working_set_bytes{namespace=~"platform-.*",container!="",container!="POD"}
+            )
+            /
+            sum by (namespace, pod) (
+              kube_pod_container_resource_requests{namespace=~"platform-.*",resource="memory"}
+            )
+            > 0.85
+          for: 10m
+          labels:
+            severity: warning
+            component: resources
+          annotations:
+            summary: "Pod {{ $labels.pod }} memory saturation"
+            description: "Pod {{ $labels.pod }} in {{ $labels.namespace }} is using {{$value | humanizePercentage}} of requested memory."
+
+        # Critical: OOMKilled container
+        - alert: PlatformContainerOOMKilled
+          expr: |
+            increase(kube_pod_container_status_last_terminated_reason{reason="OOMKilled",namespace=~"platform-.*"}[1h]) > 0
+          for: 1m
+          labels:
+            severity: critical
+            component: resources
+          annotations:
+            summary: "Pod {{ $labels.pod }} was OOMKilled"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} was out-of-memory killed. Increase memory requests."
+
+    # ==========================================================
+    # INFRASTRUCTURE & OBSERVABILITY ALERTS
+    # ==========================================================
+    - name: infrastructure.monitoring
+      interval: 30s
+      rules:
+        # Critical: Prometheus down
+        - alert: PrometheusDown
+          expr: up{job="prometheus"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            component: observability
+          annotations:
+            summary: "Prometheus is down"
+            description: "Prometheus instance in {{ $labels.namespace }} is not responding."
+
+        # Critical: Alertmanager down
+        - alert: AlertmanagerDown
+          expr: up{job="alertmanager"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            component: observability
+          annotations:
+            summary: "Alertmanager is down"
+            description: "Alertmanager instance in {{ $labels.namespace }} is not responding."
+
+        # Warning: Alertmanager unhealthy cluster
+        - alert: AlertmanagerClusterUnhealthy
+          expr: |
+            min by (namespace) (
+              alertmanager_cluster_members{namespace=~".*"}
+            ) < 3
+          for: 5m
+          labels:
+            severity: warning
+            component: observability
+          annotations:
+            summary: "Alertmanager cluster is unhealthy"
+            description: "Only {{$value}} alertmanager members are available in cluster."
+
+        # Warning: Loki down
+        - alert: LokiDown
+          expr: up{job="loki"} == 0
+          for: 5m
+          labels:
+            severity: warning
+            component: observability
+          annotations:
+            summary: "Loki is not responding"
+            description: "Loki in {{ $labels.namespace }} has not been responding for 5+ minutes."
+
+        # Warning: Loki high load
+        - alert: LokiHighLoad
+          expr: |
+            rate(loki_request_duration_seconds_count[5m]) > 1000
+          for: 10m
+          labels:
+            severity: warning
+            component: observability
+          annotations:
+            summary: "Loki is under high load"
+            description: "Loki is processing more than 1000 requests/second."
+
+    # ==========================================================
+    # NODE & CLUSTER HEALTH ALERTS
+    # ==========================================================
+    - name: kubernetes.nodes
+      interval: 30s
+      rules:
+        # Warning: Node not ready
+        - alert: KubernetesNodeNotReady
+          expr: |
+            kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 5m
+          labels:
+            severity: warning
+            component: kubernetes
+          annotations:
+            summary: "Node {{ $labels.node }} is not ready"
+            description: "Node {{ $labels.node }} has been in NotReady state for 5+ minutes."
+
+        # Warning: Node high memory pressure
+        - alert: KubernetesNodeMemoryPressure
+          expr: |
+            kube_node_status_condition{condition="MemoryPressure",status="true"} == 1
+          for: 5m
+          labels:
+            severity: warning
+            component: kubernetes
+          annotations:
+            summary: "Node {{ $labels.node }} has memory pressure"
+            description: "Node {{ $labels.node }} is reporting memory pressure for 5+ minutes."
+
+        # Warning: Node high disk pressure
+        - alert: KubernetesNodeDiskPressure
+          expr: |
+            kube_node_status_condition{condition="DiskPressure",status="true"} == 1
+          for: 5m
+          labels:
+            severity: warning
+            component: kubernetes
+          annotations:
+            summary: "Node {{ $labels.node }} has disk pressure"
+            description: "Node {{ $labels.node }} is reporting disk pressure."
+
+        # Critical: Node unreachable
+        - alert: KubernetesNodeUnreachable
+          expr: |
+            kube_node_status_condition{condition="Ready",status="unknown"} == 1
+          for: 5m
+          labels:
+            severity: critical
+            component: kubernetes
+          annotations:
+            summary: "Node {{ $labels.node }} is unreachable"
+            description: "Node {{ $labels.node }} status is unknown for 5+ minutes."
+
+    # ==========================================================
+    # STORAGE & PERSISTENCE ALERTS
+    # ==========================================================
+    - name: kubernetes.storage
+      interval: 30s
+      rules:
+        # Warning: PVC almost full
+        - alert: KubernetesPersistentvolumeclaimPending
+          expr: |
+            kube_persistentvolumeclaim_status_phase{phase="Pending"} == 1
+          for: 5m
+          labels:
+            severity: warning
+            component: storage
+          annotations:
+            summary: "PVC {{ $labels.persistentvolumeclaim }} is pending"
+            description: "PVC {{ $labels.persistentvolumeclaim }} in {{ $labels.namespace }} has been pending for 5+ minutes."
+
+        # Warning: PVC high usage
+        - alert: KubernetesPvcUsageHigh
+          expr: |
+            (kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes) > 0.85
+          for: 5m
+          labels:
+            severity: warning
+            component: storage
+          annotations:
+            summary: "PVC {{ $labels.persistentvolumeclaim }} is 85% full"
+            description: "PVC {{ $labels.persistentvolumeclaim }} is {{$value | humanizePercentage}} full. Plan expansion."
+
+        # Critical: PVC almost full
+        - alert: KubernetesPvcUsageCritical
+          expr: |
+            (kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes) > 0.95
+          for: 5m
+          labels:
+            severity: critical
+            component: storage
+          annotations:
+            summary: "PVC {{ $labels.persistentvolumeclaim }} is 95% full"
+            description: "PVC {{ $labels.persistentvolumeclaim }} is {{$value | humanizePercentage}} full. Immediate action required."
+

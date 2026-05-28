@@ -1,0 +1,268 @@
+# Comprehensive kube-prometheus-stack values for production
+# INTEGRATION OF MONITORING STACK INTO EKS
+
+prometheus:
+  prometheusSpec:
+    # Retention policy - 30 days for production
+    retention: 30d
+    retentionSize: "45GB"
+    
+    # Scrape intervals optimized
+    scrapeInterval: 30s
+    scrapeTimeout: 10s
+    evaluationInterval: 30s
+    
+    # CRD selectors - discovers ServiceMonitor/PrometheusRule automatically
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    
+    # Storage configuration
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 50Gi
+          storageClassName: gp3
+    
+    # Resource limits
+    resources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+    
+    # Security context - non-root
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+      fsGroup: 65534
+      fsGroupChangePolicy: OnRootMismatch
+      seccompProfile:
+        type: RuntimeDefault
+    
+    containers:
+      - name: prometheus
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+    
+    # High availability
+    replicas: 2
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                  - key: app.kubernetes.io/name
+                    operator: In
+                    values:
+                      - prometheus
+              topologyKey: kubernetes.io/hostname
+    
+# Alertmanager configuration with routing and receivers
+alertmanager:
+  enabled: true
+  
+  alertmanagerSpec:
+    replicas: 2
+    retention: 120h
+    
+    # Storage
+    storage:
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 10Gi
+          storageClassName: gp3
+    
+    # Resources
+    resources:
+      requests:
+        cpu: 100m
+        memory: 200Mi
+      limits:
+        cpu: 500m
+        memory: 500Mi
+    
+    # Security context
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+      fsGroup: 65534
+      seccompProfile:
+        type: RuntimeDefault
+    
+    # High availability
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                  - key: app.kubernetes.io/name
+                    operator: In
+                    values:
+                      - alertmanager
+              topologyKey: kubernetes.io/hostname
+  
+  # Alertmanager routing configuration
+  config:
+    global:
+      resolve_timeout: 5m
+    
+    route:
+      receiver: default
+      group_by: ["alertname", "cluster", "service", "severity"]
+      group_wait: 10s
+      group_interval: 10s
+      repeat_interval: 4h
+      routes:
+        # Silence watchdog alerts
+        - receiver: "null"
+          matchers:
+            - alertname="Watchdog"
+        
+        # Critical alerts - page on-call
+        - receiver: "critical"
+          matchers:
+            - severity="critical"
+          group_wait: 0s
+          group_interval: 30s
+        
+        # Warning alerts - notify ops
+        - receiver: "warning"
+          matchers:
+            - severity="warning"
+    
+    receivers:
+      - name: "null"
+      
+      - name: "default"
+        # Configure Slack/email/PagerDuty integrations
+        # slack_configs:
+        #   - api_url: ${SLACK_WEBHOOK_URL}
+        #     channel: "#alerts"
+      
+      - name: "critical"
+        # Page on-call via PagerDuty
+        # pagerduty_configs:
+        #   - service_key: ${PAGERDUTY_KEY}
+      
+      - name: "warning"
+        # Send to ops channel
+        # slack_configs:
+        #   - api_url: ${SLACK_WEBHOOK_URL}
+        #     channel: "#ops-warnings"
+    
+    inhibit_rules:
+      # Inhibit warning if critical exists
+      - source_matchers:
+          - severity="critical"
+        target_matchers:
+          - severity="warning"
+        equal: ["alertname", "service"]
+
+# Grafana configuration
+grafana:
+  enabled: true
+  admin:
+    existingSecret: grafana-admin-credentials
+    userKey: admin-user
+    passwordKey: admin-password
+  
+  # Persistence
+  persistence:
+    enabled: true
+    storageClassName: gp3
+    size: 10Gi
+  
+  # Resources
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  
+  # Security
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 472
+    fsGroup: 472
+    seccompProfile:
+      type: RuntimeDefault
+  
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  
+  # Datasources and dashboards auto-discovery
+  sidecar:
+    datasources:
+      enabled: true
+      label: grafana_datasource
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      provider:
+        foldersFromFilesystem: true
+
+# kube-state-metrics enabled
+kubeStateMetrics:
+  enabled: true
+
+# prometheus-node-exporter enabled
+prometheus-node-exporter:
+  enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 100Mi
+
+# Prometheus Operator configuration
+prometheusOperator:
+  enabled: true
+  resources:
+    limits:
+      cpu: 200m
+      memory: 200Mi
+    requests:
+      cpu: 100m
+      memory: 100Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    fsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL

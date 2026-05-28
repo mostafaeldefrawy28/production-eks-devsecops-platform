@@ -1,0 +1,56 @@
+# Staging environment values for kube-prometheus-stack
+# Base: monitoring/prometheus/kube-prometheus-stack-values.yaml
+# STAGING: Production-like but with reduced resources
+
+prometheus:
+  prometheusSpec:
+    # Near-production resources
+    resources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+    
+    # Good retention for testing
+    retention: 30d
+    retentionSize: "50GB"
+    
+    # HA: 2 replicas in staging
+    replicas: 2
+    
+    # Staging storage
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          resources:
+            requests:
+              storage: 100Gi
+
+alertmanager:
+  alertmanagerSpec:
+    # HA: 2 replicas
+    replicas: 2
+    
+    storage:
+      volumeClaimTemplate:
+        spec:
+          resources:
+            requests:
+              storage: 20Gi
+
+grafana:
+  # HA: 2 replicas
+  replicas: 2
+  
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 750m
+      memory: 768Mi
+  
+  persistence:
+    size: 25Gi

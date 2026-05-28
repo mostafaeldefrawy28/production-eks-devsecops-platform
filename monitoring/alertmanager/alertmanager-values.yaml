@@ -1,0 +1,83 @@
+alertmanager:
+  config:
+    global:
+      resolve_timeout: 5m
+      # Slack API key - set via secret
+      slack_api_url: '${SLACK_WEBHOOK_URL}'
+    
+    route:
+      group_by:
+        - alertname
+        - namespace
+        - cluster
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      receiver: default
+      routes:
+        # Critical alerts page on-call engineer
+        - matchers:
+            - severity="critical"
+          receiver: critical-pagerduty
+          group_wait: 10s
+          group_interval: 2m
+          repeat_interval: 1h
+        
+        # Warning alerts go to ops team
+        - matchers:
+            - severity="warning"
+          receiver: warning-slack
+          repeat_interval: 12h
+    
+    inhibit_rules:
+      # Don't alert if pod is being deleted
+      - source_matchers:
+          - severity="critical"
+        target_matchers:
+          - pod=""
+        equal:
+          - namespace
+          - pod
+    
+    receivers:
+      # Default receiver - ops team Slack
+      - name: default
+        slack_configs:
+          - channel: '#platform-alerts'
+            title: '{{ .GroupLabels.alertname }}'
+            text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+            send_resolved: true
+            api_url: '${SLACK_WEBHOOK_URL}'
+      
+      # Critical alerts - PagerDuty
+      - name: critical-pagerduty
+        slack_configs:
+          - channel: '#critical-alerts'
+            title: '🚨 CRITICAL: {{ .GroupLabels.alertname }}'
+            text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+            send_resolved: true
+            api_url: '${SLACK_WEBHOOK_URL}'
+        pagerduty_configs:
+          - routing_key: '${PAGERDUTY_ROUTING_KEY}'
+            description: '{{ .GroupLabels.alertname }}'
+            details:
+              firing: '{{ template "pagerduty.default.instances" .Alerts.Firing }}'
+              resolved: '{{ template "pagerduty.default.instances" .Alerts.Resolved }}'
+      
+      # Warning alerts - Slack only
+      - name: warning-slack
+        slack_configs:
+          - channel: '#platform-warnings'
+            title: '⚠️  WARNING: {{ .GroupLabels.alertname }}'
+            text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+            send_resolved: true
+            api_url: '${SLACK_WEBHOOK_URL}'
+        email_configs:
+          - to: 'platform-team@company.com'
+            from: 'alertmanager@company.com'
+            headers:
+              Subject: 'WARNING: {{ .GroupLabels.alertname }}'
+    
+    templates:
+      - '/etc/alertmanager/config/*.tmpl'
+

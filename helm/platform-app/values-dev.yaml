@@ -1,0 +1,32 @@
+global:
+  environment: dev
+
+namespace:
+  name: platform-dev
+
+image:
+  repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/platform-app
+  tag: "dev-latest"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+config:
+  appGreeting: Production EKS DevSecOps Platform - Dev
+  externalApiUrl: https://api.dev.example.com
+
+ingress:
+  hosts:
+    - host: app.dev.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: platform-app-dev-tls
+      hosts:
+        - app.dev.example.com
+
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 4
+

@@ -1,0 +1,15 @@
+directory:
+  - terraform
+  - helm
+framework:
+  - terraform
+  - kubernetes
+  - helm
+quiet: true
+compact: true
+download-external-modules: true
+skip-check:
+  # Public EKS endpoint is enabled for portfolio/demo accessibility.
+  # Tighten this for real production with private endpoint access.
+  - CKV_AWS_38
+

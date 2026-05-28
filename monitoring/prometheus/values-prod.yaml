@@ -1,0 +1,125 @@
+# Production environment values for kube-prometheus-stack
+# Base: monitoring/prometheus/kube-prometheus-stack-values.yaml
+# PRODUCTION: High availability, retention, and redundancy
+
+prometheus:
+  prometheusSpec:
+    # Production-grade resources
+    resources:
+      requests:
+        cpu: 1000m
+        memory: 4Gi
+      limits:
+        cpu: 4000m
+        memory: 8Gi
+    
+    # Long retention for compliance
+    retention: 90d
+    retentionSize: "100GB"
+    
+    # HA setup: 3 replicas minimum
+    replicas: 3
+    
+    # Production storage with increased size
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          storageClassName: gp3-prod
+          resources:
+            requests:
+              storage: 200Gi
+    
+    # Strict affinity for HA
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchExpressions:
+                - key: app.kubernetes.io/name
+                  operator: In
+                  values:
+                    - prometheus
+            topologyKey: kubernetes.io/hostname
+
+alertmanager:
+  alertmanagerSpec:
+    # HA: 3 replicas in prod
+    replicas: 3
+    
+    # Production storage
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3-prod
+          resources:
+            requests:
+              storage: 50Gi
+    
+    # Anti-affinity required
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchExpressions:
+                - key: app.kubernetes.io/name
+                  operator: In
+                  values:
+                    - alertmanager
+            topologyKey: kubernetes.io/hostname
+
+grafana:
+  # HA: 2 replicas in prod
+  replicas: 2
+  
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  
+  persistence:
+    storageClassName: gp3-prod
+    size: 50Gi
+  
+  # Anti-affinity for HA
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                  - key: app.kubernetes.io/name
+                    operator: In
+                    values:
+                      - grafana
+              topologyKey: kubernetes.io/hostname
+
+# Production ingress
+ingress:
+  enabled: true
+  ingressClassName: nginx-prod
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+  hosts:
+    - host: prometheus.company.com
+      paths:
+        - path: /
+          pathType: Prefix
+    - host: grafana.company.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: prometheus-tls
+      hosts:
+        - prometheus.company.com
+    - secretName: grafana-tls
+      hosts:
+        - grafana.company.com

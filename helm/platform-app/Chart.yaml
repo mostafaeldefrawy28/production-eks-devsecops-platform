@@ -1,0 +1,15 @@
+apiVersion: v2
+name: platform-app
+description: Spring Boot demo service for the Production EKS DevSecOps Platform.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - eks
+  - devsecops
+  - gitops
+  - spring-boot
+maintainers:
+  - name: platform-team
+    email: platform-team@example.com
+

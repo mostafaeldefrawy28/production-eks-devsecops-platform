@@ -1,0 +1,200 @@
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+
+  parameters {
+    choice(name: 'TARGET_ENV', choices: ['dev', 'staging', 'prod'], description: 'Environment values file to update for GitOps promotion.')
+    string(name: 'AWS_REGION', defaultValue: 'us-east-1', description: 'AWS region containing ECR and EKS.')
+    string(name: 'AWS_ACCOUNT_ID', defaultValue: '123456789012', description: 'AWS account ID. Replace in Jenkins job configuration.')
+    string(name: 'ECR_REPOSITORY', defaultValue: 'platform-app', description: 'ECR repository name.')
+    booleanParam(name: 'PROMOTE', defaultValue: true, description: 'Commit the new image tag to the GitOps environment values file.')
+  }
+
+  tools {
+    jdk 'jdk17'
+    maven 'maven3'
+  }
+
+  environment {
+    AWS_CREDENTIALS_ID = 'aws-jenkins-credentials'
+    GIT_CREDENTIALS_ID = 'gitops-repo-token'
+    SONARQUBE_SERVER = 'sonarqube'
+    APP_DIR = 'app'
+    CHART_DIR = 'helm/platform-app'
+    DOCKER_BUILDKIT = '1'
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+        script {
+          env.GIT_SHORT_SHA = sh(script: 'git rev-parse --short=8 HEAD', returnStdout: true).trim()
+          env.IMAGE_TAG = "${params.TARGET_ENV}-${env.BUILD_NUMBER}-${env.GIT_SHORT_SHA}"
+          env.IMAGE_URI = "${params.AWS_ACCOUNT_ID}.dkr.ecr.${params.AWS_REGION}.amazonaws.com/${params.ECR_REPOSITORY}:${env.IMAGE_TAG}"
+        }
+      }
+    }
+
+    stage('Lint / Static Checks') {
+      steps {
+        dir(env.APP_DIR) {
+          sh 'mvn -B -DskipTests checkstyle:checkstyle'
+        }
+      }
+    }
+
+    stage('Unit Tests') {
+      steps {
+        dir(env.APP_DIR) {
+          sh 'mvn -B test'
+        }
+      }
+    }
+
+    stage('Maven Package') {
+      steps {
+        dir(env.APP_DIR) {
+          sh 'mvn -B clean package'
+        }
+      }
+    }
+
+    stage('SonarQube Analysis') {
+      steps {
+        withSonarQubeEnv(env.SONARQUBE_SERVER) {
+          dir(env.APP_DIR) {
+            sh 'mvn -B sonar:sonar -Dsonar.projectKey=production-eks-devsecops-platform -Dsonar.projectName="Production EKS DevSecOps Platform"'
+          }
+        }
+      }
+    }
+
+    stage('SonarQube Quality Gate') {
+      steps {
+        timeout(time: 5, unit: 'MINUTES') {
+          waitForQualityGate abortPipeline: true
+        }
+      }
+    }
+
+    stage('Trivy Filesystem Scan') {
+      steps {
+        sh '''
+          mkdir -p reports
+          trivy fs --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output reports/trivy-fs.sarif .
+        '''
+      }
+      post {
+        always {
+          archiveArtifacts artifacts: 'reports/trivy-fs.sarif', allowEmptyArchive: true
+        }
+      }
+    }
+
+    stage('Docker Build') {
+      steps {
+        sh 'docker build -t "${IMAGE_URI}" "${APP_DIR}"'
+      }
+    }
+
+    stage('Trivy Image Scan') {
+      steps {
+        sh '''
+          trivy image --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output reports/trivy-image.sarif "${IMAGE_URI}"
+        '''
+      }
+      post {
+        always {
+          archiveArtifacts artifacts: 'reports/trivy-image.sarif', allowEmptyArchive: true
+        }
+      }
+    }
+
+    stage('Push Image to ECR') {
+      steps {
+        withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: env.AWS_CREDENTIALS_ID]]) {
+          sh '''
+            aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+            docker push "${IMAGE_URI}"
+          '''
+        }
+      }
+    }
+
+    stage('Helm Lint and Template') {
+      steps {
+        sh '''
+          VALUES_FILE="gitops/environments/${TARGET_ENV}/app-values.yaml"
+          helm lint "${CHART_DIR}" -f "${VALUES_FILE}"
+          helm template "platform-app-${TARGET_ENV}" "${CHART_DIR}" -f "${VALUES_FILE}" --namespace "platform-${TARGET_ENV}" > "reports/platform-app-${TARGET_ENV}.yaml"
+        '''
+      }
+      post {
+        always {
+          archiveArtifacts artifacts: 'reports/platform-app-*.yaml', allowEmptyArchive: true
+        }
+      }
+    }
+
+    stage('Promotion Approval') {
+      when {
+        allOf {
+          expression { return params.PROMOTE }
+          expression { return params.TARGET_ENV in ['staging', 'prod'] }
+        }
+      }
+      steps {
+        input message: "Promote ${env.IMAGE_URI} to ${params.TARGET_ENV} through GitOps?", ok: 'Promote'
+      }
+    }
+
+    stage('Update GitOps Values') {
+      when {
+        expression { return params.PROMOTE }
+      }
+      steps {
+        withCredentials([usernamePassword(credentialsId: env.GIT_CREDENTIALS_ID, usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
+          sh '''
+            set -eu
+            VALUES_FILE="gitops/environments/${TARGET_ENV}/app-values.yaml"
+            IMAGE_REPOSITORY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}"
+
+            sed -i -E "s#^  repository: .*#  repository: ${IMAGE_REPOSITORY}#" "${VALUES_FILE}"
+            sed -i -E "s#^  tag: .*#  tag: \\"${IMAGE_TAG}\\"#" "${VALUES_FILE}"
+
+            git config user.email "jenkins-platform@example.com"
+            git config user.name "jenkins-platform"
+            git add "${VALUES_FILE}"
+            git diff --cached --quiet && exit 0
+            git commit -m "chore(gitops): promote ${TARGET_ENV} to ${IMAGE_TAG}"
+            REMOTE_URL="$(git config --get remote.origin.url)"
+            if echo "${REMOTE_URL}" | grep -q '^https://'; then
+              AUTH_REMOTE="$(echo "${REMOTE_URL}" | sed "s#https://#https://${GIT_USER}:${GIT_TOKEN}@#")"
+            else
+              AUTH_REMOTE="${REMOTE_URL}"
+            fi
+            git push "${AUTH_REMOTE}" "HEAD:${BRANCH_NAME:-main}"
+          '''
+        }
+      }
+    }
+  }
+
+  post {
+    success {
+      echo "Build succeeded. Image: ${env.IMAGE_URI}. GitOps env: ${params.TARGET_ENV}."
+    }
+    failure {
+      echo "Build failed. Notify Slack, Teams, or email from this post block."
+    }
+    always {
+      junit allowEmptyResults: true, testResults: 'app/target/surefire-reports/*.xml'
+    }
+  }
+}
