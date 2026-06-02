@@ -173,6 +173,34 @@ make docker-smoke APP_PORT=18080
 
 Do not run `make docker-stop` before opening the browser. Do not use foreground `docker run` in the same command block as `curl` checks. A foreground container keeps the terminal attached to application logs until you stop it with `Ctrl+C`.
 
+### LocalStack Image Push Test
+
+Before using real AWS ECR, test the image pipeline locally:
+
+```bash
+make localstack-ecr-smoke
+```
+
+This starts:
+
+- LocalStack on `http://localhost.localstack.cloud:4566`
+- A local Docker registry on `localhost:5000`
+
+The smoke test builds the Spring Boot Docker image, pushes it to the local registry, verifies the tag, and pulls it back. This validates the build/push/pull mechanics without AWS credentials.
+
+LocalStack's ECR API requires LocalStack ECR support. If you have a LocalStack auth token, test that mode with:
+
+```bash
+export LOCALSTACK_AUTH_TOKEN="<localstack-token>"
+make localstack-ecr-api-smoke
+```
+
+Stop LocalStack and the local registry when finished:
+
+```bash
+make localstack-down
+```
+
 ### Local Kubernetes Application Test
 
 For Minikube validation, load the locally built image into Minikube and install the application chart without the AWS ALB ingress:

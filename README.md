@@ -189,6 +189,31 @@ The root [.gitlab-ci.yml](.gitlab-ci.yml) includes [ci/gitlab-ci.yml](ci/gitlab-
 
 The `gitops-update` job is manual on `main`.
 
+## LocalStack Image Pipeline Test
+
+You can test the image build/push/pull flow without real AWS credentials:
+
+```bash
+make localstack-ecr-smoke
+```
+
+This starts LocalStack for local AWS-style preflight checks and a local Docker registry on `localhost:5000`, then builds, pushes, verifies, and pulls the app image. This is the AWS-free smoke test for the `docker-build-push` flow.
+
+LocalStack ECR API mode is also wired for teams with a LocalStack token that includes ECR support:
+
+```bash
+export LOCALSTACK_AUTH_TOKEN="<localstack-token>"
+make localstack-ecr-api-smoke
+```
+
+Stop the local stack when finished:
+
+```bash
+make localstack-down
+```
+
+GitLab also includes a manual `localstack-image-pipeline` job that exercises the same AWS-free image flow with Docker-in-Docker, LocalStack, and an internal registry service.
+
 ## Argo CD Setup
 
 Install Argo CD:
