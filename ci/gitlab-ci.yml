@@ -10,7 +10,7 @@ stages:
 
 variables:
   AWS_REGION: "us-east-1"
-  AWS_ACCOUNT_ID: "123456789012"
+  AWS_ACCOUNT_ID: ""
   ECR_REPOSITORY: "platform-app"
   TARGET_ENV: "dev"
   IMAGE_TAG: "${TARGET_ENV}-${CI_PIPELINE_IID}-${CI_COMMIT_SHORT_SHA}"
@@ -96,13 +96,15 @@ docker-build-push:
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   before_script:
+    - apk update
+    - apk upgrade --no-cache libexpat
     - apk add --no-cache aws-cli
     - aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
   script:
     - docker build -t "${IMAGE_URI}" app
     - docker push "${IMAGE_URI}"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $AWS_ACCOUNT_ID != "" && $AWS_ACCESS_KEY_ID != "" && $AWS_SECRET_ACCESS_KEY != ""'
 
 trivy-image:
   stage: image
@@ -118,7 +120,7 @@ trivy-image:
   needs:
     - docker-build-push
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $AWS_ACCOUNT_ID != "" && $AWS_ACCESS_KEY_ID != "" && $AWS_SECRET_ACCESS_KEY != ""'
 
 helm-validate:
   stage: helm
