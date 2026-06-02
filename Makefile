@@ -7,8 +7,14 @@ HELM ?= helm
 APP_IMAGE ?= platform-app:local
 APP_CONTAINER ?= platform-app-local
 APP_PORT ?= 8080
+COMPOSE ?= docker compose
+LOCALSTACK_COMPOSE_FILE ?= docker-compose.localstack.yml
+LOCALSTACK_SERVICES ?= sts
+LOCALSTACK_ENDPOINT ?= http://localhost.localstack.cloud:4566
+LOCALSTACK_REGISTRY ?= localhost:5000
+LOCALSTACK_ECR_MODE ?= registry
 
-.PHONY: help app-test app-package docker-build docker-run docker-web docker-smoke docker-status docker-logs docker-stop helm-lint helm-template monitoring-template prometheus-rules terraform-fmt terraform-validate validate trivy-fs trivy-image
+.PHONY: help app-test app-package docker-build docker-run docker-web docker-smoke docker-status docker-logs docker-stop localstack-up localstack-status localstack-logs localstack-ecr-smoke localstack-ecr-api-smoke localstack-down helm-lint helm-template monitoring-template prometheus-rules terraform-fmt terraform-validate validate trivy-fs trivy-image
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-24s %s\n", $$1, $$2}'
@@ -55,6 +61,33 @@ docker-logs: ## Follow local container logs
 
 docker-stop: ## Stop local container
 	docker rm -f $(APP_CONTAINER) >/dev/null 2>&1 || true
+
+localstack-up: ## Start LocalStack and local registry
+	LOCALSTACK_SERVICES=$(LOCALSTACK_SERVICES) $(COMPOSE) -f $(LOCALSTACK_COMPOSE_FILE) up -d
+	@echo "LocalStack is starting at $(LOCALSTACK_ENDPOINT)"
+
+localstack-status: ## Show LocalStack container status
+	$(COMPOSE) -f $(LOCALSTACK_COMPOSE_FILE) ps
+	@curl -fsS $(LOCALSTACK_ENDPOINT)/_localstack/health || true
+
+localstack-logs: ## Follow LocalStack logs
+	$(COMPOSE) -f $(LOCALSTACK_COMPOSE_FILE) logs -f localstack
+
+localstack-ecr-smoke: localstack-up ## Build, push, and pull the app image without AWS credentials
+	LOCALSTACK_ENDPOINT=$(LOCALSTACK_ENDPOINT) \
+	LOCALSTACK_REGISTRY=$(LOCALSTACK_REGISTRY) \
+	LOCALSTACK_ECR_MODE=$(LOCALSTACK_ECR_MODE) \
+		./scripts/localstack-ecr-smoke.sh
+
+localstack-ecr-api-smoke: ## Test LocalStack ECR API mode; requires LOCALSTACK_AUTH_TOKEN
+	LOCALSTACK_SERVICES=ecr,sts $(COMPOSE) -f $(LOCALSTACK_COMPOSE_FILE) up -d --force-recreate localstack
+	LOCALSTACK_ENDPOINT=$(LOCALSTACK_ENDPOINT) \
+	LOCALSTACK_REGISTRY=000000000000.dkr.ecr.us-east-1.localhost.localstack.cloud:4566 \
+	LOCALSTACK_ECR_MODE=api \
+		./scripts/localstack-ecr-smoke.sh
+
+localstack-down: ## Stop LocalStack
+	$(COMPOSE) -f $(LOCALSTACK_COMPOSE_FILE) down -v
 
 helm-lint: ## Lint Helm chart
 	$(HELM) lint $(CHART_DIR) -f gitops/environments/dev/app-values.yaml

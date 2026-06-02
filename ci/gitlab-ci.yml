@@ -122,6 +122,34 @@ trivy-image:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $AWS_ACCOUNT_ID != "" && $AWS_ACCESS_KEY_ID != "" && $AWS_SECRET_ACCESS_KEY != ""'
 
+localstack-image-pipeline:
+  stage: image
+  image: docker:27.3.1
+  services:
+    - name: docker:27.3.1-dind
+      alias: docker
+      command: ["--insecure-registry=registry:5000"]
+    - name: registry:2
+      alias: registry
+    - name: localstack/localstack:3.8.1
+      alias: localstack
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    LOCALSTACK_ENDPOINT: http://localstack:4566
+    LOCALSTACK_REGISTRY: registry:5000
+    LOCALSTACK_ECR_MODE: registry
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+    AWS_SESSION_TOKEN: test
+  before_script:
+    - apk add --no-cache bash curl
+  script:
+    - ./scripts/localstack-ecr-smoke.sh
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+
 helm-validate:
   stage: helm
   image:

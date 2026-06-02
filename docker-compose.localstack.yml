@@ -1,0 +1,21 @@
+services:
+  localstack:
+    image: localstack/localstack:3.8.1
+    container_name: platform-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: ${LOCALSTACK_SERVICES:-sts}
+      DEBUG: "0"
+      PERSISTENCE: "0"
+      AWS_DEFAULT_REGION: us-east-1
+      DOCKER_HOST: unix:///var/run/docker.sock
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:-}
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+
+  local-registry:
+    image: registry:2
+    container_name: platform-local-registry
+    ports:
+      - "5000:5000"
