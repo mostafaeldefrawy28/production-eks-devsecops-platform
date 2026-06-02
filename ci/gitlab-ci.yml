@@ -40,7 +40,8 @@ monitoring-rules-validate:
   stage: lint
   image: python:3.12-alpine
   before_script:
-    - apk add --no-cache prometheus py3-yaml
+    - apk add --no-cache prometheus
+    - python -m pip install --no-cache-dir PyYAML
   script:
     - echo "Validating Prometheus alert rules syntax..."
     - python scripts/check-prometheus-rules.py monitoring/prometheus/rules-platform-app.yaml monitoring/observability/01-observability-stack-monitoring.yaml
@@ -151,7 +152,8 @@ prometheus-rules-test:
   stage: monitoring
   image: python:3.12-alpine
   before_script:
-    - apk add --no-cache prometheus py3-yaml
+    - apk add --no-cache prometheus
+    - python -m pip install --no-cache-dir PyYAML
   script:
     - echo "Testing Prometheus alert rules..."
     - python scripts/check-prometheus-rules.py monitoring/prometheus/rules-platform-app.yaml monitoring/observability/01-observability-stack-monitoring.yaml
