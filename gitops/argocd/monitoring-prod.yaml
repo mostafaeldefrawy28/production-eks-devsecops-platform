@@ -33,24 +33,24 @@ spec:
       namespace: monitoring
     
     # RBAC, NetworkPolicy, placeholder secrets, and monitoring-of-monitoring resources
-    - repoURL: https://github.com/replace-org/production-eks-devsecops-platform.git
+    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
       targetRevision: main
       path: monitoring/rbac
       directory:
         recurse: true
-    - repoURL: https://github.com/replace-org/production-eks-devsecops-platform.git
+    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
       targetRevision: main
       path: monitoring/secrets
       directory:
         recurse: true
-    - repoURL: https://github.com/replace-org/production-eks-devsecops-platform.git
+    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
       targetRevision: main
       path: monitoring/observability
       directory:
         recurse: true
     
     # Git source for values files
-    - repoURL: https://github.com/replace-org/production-eks-devsecops-platform.git
+    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
       targetRevision: main
       ref: values
   

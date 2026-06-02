@@ -45,3 +45,13 @@ grafana:
       cpu: 250m
       memory: 256Mi
 
+prometheus-node-exporter:
+  enabled: false
+
+nodeExporter:
+  enabled: false
+
+defaultRules:
+  rules:
+    nodeExporterAlerting: false
+    nodeExporterRecording: false

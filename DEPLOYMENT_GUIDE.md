@@ -104,6 +104,46 @@ kubectl cluster-info
 
 Do not use `--validate=false` as a fix for an unreachable cluster. That only disables schema validation; `kubectl apply` still needs a live Kubernetes API server.
 
+### Argo CD Repository Preflight
+
+Argo CD must be able to reach the Git repository in each `repoURL`. A `ComparisonError` with `authentication required: Repository not found` means the URL is still a placeholder, the repository is private without credentials, or the branch name is wrong.
+
+For this project, the Git remote used by Argo CD manifests is:
+
+```text
+https://gitlab.com/defo14/production-eks-devsecops-platform.git
+```
+
+Validate repository access before applying Argo applications:
+
+```bash
+git ls-remote https://gitlab.com/defo14/production-eks-devsecops-platform.git HEAD
+```
+
+For Minikube/local validation, apply the local override application. It uses the GitLab chart source but keeps the image as `platform-app:local` and disables ALB ingress:
+
+```bash
+kubectl apply -f gitops/argocd/app-dev-local.yaml
+kubectl get application platform-app-dev -n argocd
+```
+
+For EKS/GitOps deployment, apply the normal environment app after pushing your latest files and replacing any remaining environment placeholders:
+
+```bash
+kubectl apply -f gitops/argocd/app-dev.yaml
+```
+
+If the repository is private, add credentials to Argo CD before applying applications:
+
+```bash
+kubectl -n argocd create secret generic repo-production-platform \
+  --from-literal=type=git \
+  --from-literal=url=https://gitlab.com/defo14/production-eks-devsecops-platform.git \
+  --from-literal=username=<gitlab-username> \
+  --from-literal=password=<gitlab-token> \
+  --dry-run=client -o yaml | kubectl label -f - argocd.argoproj.io/secret-type=repository --local -o yaml | kubectl apply -f -
+```
+
 ### Local Application Browser Test
 
 Before deploying to EKS, verify that the demo Spring Boot application builds, serves its health endpoints, and stays available in your browser:
@@ -132,6 +172,41 @@ make docker-smoke APP_PORT=18080
 ```
 
 Do not run `make docker-stop` before opening the browser. Do not use foreground `docker run` in the same command block as `curl` checks. A foreground container keeps the terminal attached to application logs until you stop it with `Ctrl+C`.
+
+### Local Kubernetes Application Test
+
+For Minikube validation, load the locally built image into Minikube and install the application chart without the AWS ALB ingress:
+
+```bash
+make docker-build
+minikube image load platform-app:local
+
+kubectl create namespace platform-dev --dry-run=client -o yaml | kubectl apply -f -
+kubectl label namespace platform-dev platform.example.com/environment=dev --overwrite
+
+helm upgrade --install platform-app helm/platform-app \
+  --namespace platform-dev \
+  --values gitops/environments/dev/app-values.yaml \
+  --set namespace.create=false \
+  --set image.repository=platform-app \
+  --set image.tag=local \
+  --set image.pullPolicy=IfNotPresent \
+  --set ingress.enabled=false \
+  --set autoscaling.enabled=false \
+  --set replicaCount=1 \
+  --timeout 300s \
+  --wait
+
+kubectl port-forward -n platform-dev svc/platform-app 18081:80
+```
+
+Then open:
+
+```text
+http://127.0.0.1:18081
+```
+
+Use `Ctrl+C` to stop only the port-forward. The Kubernetes deployment keeps running.
 
 ---
 
@@ -199,6 +274,7 @@ helm upgrade --install kube-prometheus-stack \
 ```
 
 Use `values-local.yaml` when `kubectl config current-context` is `minikube`. The base values use AWS EKS storage classes such as `gp3`, which are not available in Minikube.
+The local values also disable node-exporter because Minikube Pod Security baseline blocks its required host namespaces, host ports, and hostPath mounts. Keep node-exporter enabled in EKS environments.
 
 ```bash
 kubectl get storageclass
