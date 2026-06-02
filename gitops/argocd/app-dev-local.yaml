@@ -1,0 +1,48 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-app-dev
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+      targetRevision: main
+      path: helm/platform-app
+      helm:
+        releaseName: platform-app
+        valueFiles:
+          - values.yaml
+          - $values/gitops/environments/dev/app-values.yaml
+        parameters:
+          - name: namespace.create
+            value: "false"
+          - name: image.repository
+            value: platform-app
+          - name: image.tag
+            value: local
+          - name: image.pullPolicy
+            value: IfNotPresent
+          - name: ingress.enabled
+            value: "false"
+          - name: autoscaling.enabled
+            value: "false"
+          - name: replicaCount
+            value: "1"
+    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: platform-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - ApplyOutOfSyncOnly=true
+
