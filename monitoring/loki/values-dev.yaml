@@ -3,8 +3,9 @@
 
 loki:
   # Short retention in dev
-  limits_config:
-    retention_period: 72h  # 3 days
+  config:
+    limits_config:
+      retention_period: 72h  # configured limit; deletion needs runtime validation
 
   persistence:
     size: 10Gi
