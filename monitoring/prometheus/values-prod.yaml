@@ -12,14 +12,14 @@ prometheus:
       limits:
         cpu: 2000m
         memory: 4Gi
-    
+
     # Long retention for compliance
     retention: 90d
     retentionSize: "100GB"
-    
+
     # HA setup: 3 replicas minimum
     replicas: 3
-    
+
     # Production storage with increased size
     storageSpec:
       volumeClaimTemplate:
@@ -30,7 +30,7 @@ prometheus:
           resources:
             requests:
               storage: 200Gi
-    
+
     # Strict affinity for HA
     affinity:
       podAntiAffinity:
@@ -47,7 +47,7 @@ alertmanager:
   alertmanagerSpec:
     # HA: 3 replicas in prod
     replicas: 3
-    
+
     # Production storage
     storage:
       volumeClaimTemplate:
@@ -56,7 +56,7 @@ alertmanager:
           resources:
             requests:
               storage: 50Gi
-    
+
     # Anti-affinity required
     affinity:
       podAntiAffinity:
@@ -73,7 +73,7 @@ grafana:
   # Single replica while using the embedded database and a ReadWriteOnce PVC.
   # Multi-replica Grafana requires an external database and shared storage.
   replicas: 1
-  
+
   resources:
     requests:
       cpu: 500m
@@ -81,11 +81,11 @@ grafana:
     limits:
       cpu: 1000m
       memory: 1Gi
-  
+
   persistence:
     storageClassName: gp3-prod
     size: 50Gi
-  
+
 # Production ingress
 ingress:
   enabled: true

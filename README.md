@@ -60,6 +60,8 @@ AWS EKS, Amazon ECR, Terraform, IAM/OIDC, Docker, Spring Boot, Maven, Jenkins, G
 
 This repository currently contains the managed AWS EKS implementation. Its frozen baseline, AWS-dependent areas, and known placeholders are documented in [docs/current-state.md](docs/current-state.md), with exact results in [docs/baseline-validation.md](docs/baseline-validation.md).
 
+GitLab `main` validation reports SonarQube availability explicitly. When `SONAR_HOST_URL` or `SONAR_TOKEN` is configured, the mandatory Quality Gate runs and fails if the configuration is incomplete or the gate fails. With neither variable set, the pipeline reports **SonarQube not configured**; it does not claim a SonarQube pass. Protected-tag releases always require a successful SonarQube Quality Gate. GitLab release runtime and AWS EKS runtime remain unverified; see [Phase 10 release readiness](docs/phase10-release-readiness.md).
+
 The second platform track is a self-managed [on-prem HA Kubernetes lab](onprem/README.md). It is being added incrementally without replacing the EKS path. New on-prem logging will use Grafana Alloy; the existing EKS Promtail path remains supported during the documented [Promtail-to-Alloy migration](docs/promtail-to-alloy.md).
 
 ## Repository Structure

@@ -6,17 +6,17 @@ prometheus:
     # Retention policy - 30 days for production
     retention: 30d
     retentionSize: "45GB"
-    
+
     # Scrape intervals optimized
     scrapeInterval: 30s
     scrapeTimeout: 10s
     evaluationInterval: 30s
-    
+
     # CRD selectors - discovers ServiceMonitor/PrometheusRule automatically
     serviceMonitorSelectorNilUsesHelmValues: false
     podMonitorSelectorNilUsesHelmValues: false
     ruleSelectorNilUsesHelmValues: false
-    
+
     # Storage configuration
     storageSpec:
       volumeClaimTemplate:
@@ -27,7 +27,7 @@ prometheus:
             requests:
               storage: 50Gi
           storageClassName: gp3
-    
+
     # Resource limits
     resources:
       requests:
@@ -36,7 +36,7 @@ prometheus:
       limits:
         cpu: 2000m
         memory: 4Gi
-    
+
     # Security context - non-root
     securityContext:
       runAsNonRoot: true
@@ -46,7 +46,7 @@ prometheus:
       fsGroupChangePolicy: OnRootMismatch
       seccompProfile:
         type: RuntimeDefault
-    
+
     containers:
       - name: prometheus
         securityContext:
@@ -55,7 +55,7 @@ prometheus:
           capabilities:
             drop:
               - ALL
-    
+
     # High availability
     replicas: 2
     affinity:
@@ -70,15 +70,15 @@ prometheus:
                     values:
                       - prometheus
               topologyKey: kubernetes.io/hostname
-    
+
 # Alertmanager configuration with routing and receivers
 alertmanager:
   enabled: true
-  
+
   alertmanagerSpec:
     replicas: 2
     retention: 120h
-    
+
     # Storage
     storage:
       volumeClaimTemplate:
@@ -89,7 +89,7 @@ alertmanager:
             requests:
               storage: 10Gi
           storageClassName: gp3
-    
+
     # Resources
     resources:
       requests:
@@ -98,7 +98,7 @@ alertmanager:
       limits:
         cpu: 500m
         memory: 500Mi
-    
+
     # Security context
     securityContext:
       runAsNonRoot: true
@@ -107,7 +107,7 @@ alertmanager:
       fsGroup: 65534
       seccompProfile:
         type: RuntimeDefault
-    
+
     # High availability
     affinity:
       podAntiAffinity:
@@ -121,12 +121,12 @@ alertmanager:
                     values:
                       - alertmanager
               topologyKey: kubernetes.io/hostname
-  
+
   # Alertmanager routing configuration
   config:
     global:
       resolve_timeout: 5m
-    
+
     route:
       receiver: default
       group_by: ["alertname", "cluster", "service", "severity"]
@@ -138,39 +138,39 @@ alertmanager:
         - receiver: "null"
           matchers:
             - alertname="Watchdog"
-        
+
         # Critical alerts - page on-call
         - receiver: "critical"
           matchers:
             - severity="critical"
           group_wait: 0s
           group_interval: 30s
-        
+
         # Warning alerts - notify ops
         - receiver: "warning"
           matchers:
             - severity="warning"
-    
+
     receivers:
       - name: "null"
-      
+
       - name: "default"
         # Configure Slack/email/PagerDuty integrations
         # slack_configs:
         #   - api_url: ${SLACK_WEBHOOK_URL}
         #     channel: "#alerts"
-      
+
       - name: "critical"
         # Page on-call via PagerDuty
         # pagerduty_configs:
         #   - service_key: ${PAGERDUTY_KEY}
-      
+
       - name: "warning"
         # Send to ops channel
         # slack_configs:
         #   - api_url: ${SLACK_WEBHOOK_URL}
         #     channel: "#ops-warnings"
-    
+
     inhibit_rules:
       # Inhibit warning if critical exists
       - source_matchers:
@@ -192,13 +192,13 @@ grafana:
     existingSecret: grafana-admin-credentials
     userKey: admin-user
     passwordKey: admin-password
-  
+
   # Persistence
   persistence:
     enabled: true
     storageClassName: gp3
     size: 10Gi
-  
+
   # Resources
   resources:
     requests:
@@ -207,7 +207,7 @@ grafana:
     limits:
       cpu: 500m
       memory: 512Mi
-  
+
   # Security
   securityContext:
     runAsNonRoot: true
@@ -215,14 +215,14 @@ grafana:
     fsGroup: 472
     seccompProfile:
       type: RuntimeDefault
-  
+
   containerSecurityContext:
     allowPrivilegeEscalation: false
     readOnlyRootFilesystem: true
     capabilities:
       drop:
         - ALL
-  
+
   # Datasources and dashboards auto-discovery
   sidecar:
     resources:
