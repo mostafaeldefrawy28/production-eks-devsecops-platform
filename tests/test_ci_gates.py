@@ -188,6 +188,17 @@ class GitLabGateTests(unittest.TestCase):
         self.assertIn("terraform/shared/ecr", command)
         self.assertNotIn("terraform apply", command)
 
+    def test_local_registry_smoke_has_inter_service_dns(self) -> None:
+        job = GITLAB["localstack-image-pipeline"]
+        self.assertEqual(job["variables"]["FF_NETWORK_PER_BUILD"], "true")
+        self.assertEqual(job["variables"]["DOCKER_HOST"], "tcp://docker:2375")
+        self.assertEqual(job["variables"]["LOCALSTACK_REGISTRY"], "registry:5000")
+        dind = next(service for service in job["services"] if service["name"].endswith("-dind"))
+        self.assertIn("--dns=127.0.0.11", dind["command"])
+        self.assertIn("--insecure-registry=registry:5000", dind["command"])
+        self.assertEqual(job["rules"][0]["when"], "manual")
+        self.assertTrue(job["rules"][0]["allow_failure"])
+
     def test_yaml_lint_does_not_hide_failure_or_parse_raw_helm_templates(self) -> None:
         command = GITLAB["yaml-lint"]["script"][0]
         self.assertNotIn("|| true", command)
