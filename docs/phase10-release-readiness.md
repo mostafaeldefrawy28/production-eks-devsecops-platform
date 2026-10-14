@@ -76,11 +76,13 @@ silently after approval.
    project key `production-eks-devsecops-platform` exists with the intended
    Quality Gate. Set `SONAR_HOST_URL` and a protected, masked `SONAR_TOKEN` in
    GitLab UI without exposing their values.
-2. In a later approved test, run a non-release protected-ref validation pipeline
-   with SonarQube enabled. The current Sonar job runs on `main` and protected
-   release tags; testing it before merge requires a separately reviewed rule for
-   a protected validation branch. Do not weaken the Quality Gate or grant
-   production credentials to MR pipelines for this test.
+2. On `main`, if neither variable exists, the `sonarqube-availability` job
+   explicitly reports **NOT CONFIGURED** and the separate `sonarqube` job is
+   absent. If either variable exists, `sonarqube` runs and fails unless both
+   values work and the Quality Gate passes. Protected-tag release pipelines
+   always run `sonarqube`, even when no variables are configured, and fail
+   before image publication. Do not describe a green `main` validation
+   pipeline without SonarQube as a SonarQube pass.
 3. Confirm the scanner waits for the server's Gate result and that a deliberately
    failing Gate fails the job and prevents later release stages. Record the
    actual GitLab job URL and outcome. Local mocks cannot establish this.
@@ -91,8 +93,9 @@ silently after approval.
   GitLab CI Lint, and confirmation that MR pipelines cannot see production
   credentials. None of those external steps was performed in Phase 10.
 - **Merge to `main`: NO-GO** until branch protection, protected variables and
-  tags, approvals, current-configuration GitLab pipeline behavior, SonarQube
-  readiness, and Grafana credential rotation/exposure are resolved.
+  tags, approvals, current-configuration GitLab pipeline behavior, and Grafana
+  credential rotation/exposure are resolved. SonarQube may remain explicitly
+  **NOT CONFIGURED** for ordinary validation, but that is not a Quality Gate pass.
 - **Release or AWS runtime: NO-GO**. ECR tag immutability, runner privileges,
   GitLab artifact transfer, GitOps MR permissions, and protected-tag authorization
   remain runtime/UI assumptions.
