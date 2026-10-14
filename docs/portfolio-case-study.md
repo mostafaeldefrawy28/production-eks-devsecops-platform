@@ -2,7 +2,15 @@
 
 ## Executive Summary
 
-This repository is a multi-environment, production-style **design and implementation** for delivering a Spring Boot service to AWS EKS. It combines Terraform, a Kubernetes Helm chart, Argo CD Applications, GitLab CI release controls, and an observability stack. The strongest demonstrated outcome is a repeatable *pre-deployment validation process*: infrastructure configuration, rendered manifests, CI gate contracts, policy paths, capacity assumptions, and Prometheus rule syntax were checked locally. It is **not** evidence that the platform was deployed to AWS or operated in production.
+**Role:** Platform / DevSecOps engineering case study. **Problem:** catch failures at the boundaries between infrastructure, delivery and observability before a release. **Stack:** Terraform, AWS EKS *target*, Kubernetes, Helm, Argo CD, GitLab CI, Prometheus, Grafana and Loki.
+
+**Verified or recorded checks:** four Terraform roots passed local `init`/`validate` in the [Phase 6 record](p0-static-gate-phase6.md); Phase 14 reran 27/27 Python tests locally; Phase 12 ran real strict `promtool` lint for 32 custom rules, while 227 rendered vendor rules per environment passed syntax only with a [documented lint exception](evidence-matrix.md). GitLab's public API shows [12 successful validation jobs on `1f089a4`](https://gitlab.com/defo14/production-eks-devsecops-platform/-/pipelines/2947334170); that is **not** a pipeline for the newer local `b5e878d` commit.
+
+**Boundary:** this is a production-style design with local static evidence, not an AWS deployment or a production-operations case study. Published `main` currently points to `1f089a4`; local `main` and the pushed `phase13/observability-portfolio` branch point to `b5e878d`. These documentation revisions are not yet published.
+
+### Why this matters to a small engineering team
+
+The repeatable checks make integration assumptions reviewable before an expensive or risky release: manifests are rendered, capacity and NetworkPolicy paths are modeled, CI bypass cases are tested, and rule syntax is checked by the real tool. This is a risk-reduction method, **not** measured savings in cost, delivery time or uptime.
 
 ## Engineering Problem
 
@@ -10,34 +18,43 @@ Cloud-native delivery can fail at the seams between tools: valid Terraform does 
 
 ## System Architecture
 
-The diagram represents relationships present in source code. Dashed paths ending at AWS or a live cluster are **intended runtime paths, not deployment evidence**.
+The left side shows source/configuration and recorded validation. **Every dashed edge and every node in the target-runtime group is an unobserved design path, not deployment evidence.** The release path is separate from ordinary validation and requires a protected tag plus manual approval.
 
 ```mermaid
 flowchart LR
-  repo[Git repository] --> ci[GitLab CI definition]
-  repo --> jenkins[Jenkinsfile - runtime unverified]
-  ci --> gates[Tests, Terraform validate, Trivy, Helm, optional main SonarQube]
-  gates --> release[Protected-tag release and manual approval]
-  release -. image publish not tested .-> ecr[Amazon ECR target]
-  release -. Draft promotion MR not tested .-> repo
-  repo --> argo[Argo CD Application definitions]
-  argo -. sync not tested .-> eks[AWS EKS target]
-  tf[Terraform VPC, EKS, IAM, EBS CSI, shared ECR] -. apply not tested .-> eks
-  tf -. apply not tested .-> ecr
-  eks --> app[Spring Boot app via Helm]
-  eks --> prom[Prometheus]
-  eks --> am[Alertmanager]
-  eks --> grafana[Grafana]
-  eks --> loki[Loki]
-  eks --> promtail[Promtail]
-  prom -->|scrape design| app
-  prom -->|alert route| am
-  grafana -->|metrics queries| prom
-  grafana -->|log queries| loki
-  promtail -->|log push| loki
+  subgraph source[Repository and validation definitions]
+    repo[Git source] --> tf[Terraform modules and four roots]
+    repo --> chart[Helm and monitoring manifests]
+    repo --> argo[Argo CD Application manifests]
+    repo --> ci[GitLab CI YAML]
+    ci --> checks[Normal branch, MR and main validation]
+    ci --> release[Protected-tag release jobs plus manual approval]
+  end
+  subgraph target[Target runtime - not verified]
+    eks[AWS EKS]
+    ecr[Amazon ECR]
+    app[Spring Boot Pods]
+    prom[Prometheus and Alertmanager]
+    grafana[Grafana]
+    loki[Loki and Promtail]
+  end
+  tf -. planned apply .-> eks
+  tf -. planned apply .-> ecr
+  chart -. planned install .-> eks
+  argo -. planned sync .-> eks
+  release -. untested image publication .-> ecr
+  release -. untested Draft promotion MR .-> repo
+  eks -. planned workloads .-> app
+  eks -. planned workloads .-> prom
+  eks -. planned workloads .-> grafana
+  eks -. planned workloads .-> loki
+  prom -. planned scrape .-> app
+  grafana -. planned queries .-> prom
+  grafana -. planned queries .-> loki
+  app -. planned log shipping .-> loki
 ```
 
-The local `main` branch currently has uncommitted Phase 11/12 changes. This case study describes that working tree; it does not claim the public `main` has those edits.
+The monitoring Application manifests for dev, staging and prod currently point to **the same in-cluster server and `monitoring` namespace**, with identical `kube-prometheus-stack` and `loki-stack` release names. The diagram does not imply three isolated clusters or three safe simultaneous syncs.
 
 ## Infrastructure as Code
 
@@ -45,7 +62,7 @@ The four Terraform roots are `terraform/envs/{dev,staging,prod}` and `terraform/
 
 ## Kubernetes and GitOps
 
-The [application chart](../helm/platform-app/) defines probes, resource requests and limits, a rolling-update strategy, HPA, PDB, non-root containers, RBAC, and a ServiceMonitor. The [Argo CD Applications](../gitops/argocd/) combine chart and environment values through multi-source definitions. Source code describes reconciliation into environment namespaces; an actual Argo CD sync, ALB, DNS, TLS, and EBS volume binding have not been verified. The three monitoring Applications currently name the same in-cluster destination and monitoring namespace; whether they are intended for separate clusters must be resolved before enabling more than one. Example account IDs, hostnames, image tags, and application Secret values are not deployable credentials.
+The [application chart](../helm/platform-app/) defines probes, resource requests and limits, a rolling-update strategy, HPA, PDB, non-root containers, RBAC, and a ServiceMonitor. The [Argo CD Applications](../gitops/argocd/) combine chart and environment values through multi-source definitions. Source code describes intended reconciliation; an actual Argo CD sync, ALB, DNS, TLS, and EBS volume binding have not been verified. **Deployment blocker:** the three monitoring Applications target the same in-cluster destination and `monitoring` namespace, and use the same Helm release names. Before enabling them together, choose either environment-specific destination clusters or separate namespaces/release names after reviewing cluster-scoped chart resources and shared monitoring dependencies. Neither option has been implemented or tested. Example account IDs, hostnames, image tags, and application Secret values are not deployable credentials.
 
 ## Secure CI/CD
 
@@ -71,8 +88,10 @@ The pinned kube-prometheus-stack chart supplies Prometheus, Alertmanager, and Gr
 - A [prior P0 record](p0-static-gate-phase6.md) reports Terraform `init`/`validate` success for all four roots without a backend or AWS access. This is a recorded local static result, not an AWS plan.
 - Phase 11 locally ran Helm lint/template for both monitoring charts across dev, staging and prod, 25 Python tests, NetworkPolicy and capacity validators, YAML parsing, and Kustomize. All returned exit 0 in that run.
 - Phase 12 used the official Prometheus **v2.48.0** `promtool` after SHA-256 verification: 24 application rules and 8 observability rules passed strict lint; each environment's rendered vendor chart passed syntax with 227 rules. Strict vendor duplicate-rule lint returned exit 3 for `code_verb:apiserver_request_total:increase1h`, whose four source expressions select different HTTP code ranges. Their outputs *appear* disjoint from the render, but this is not runtime proof. Syntax-only `--lint=none` was an explicit vendor exception. Invalid PromQL returned exit 1; missing `promtool` returned exit 2.
-- The Phase 12 regression run reported 27/27 Python tests, plus NetworkPolicy and capacity validators, with exit 0. These include in-memory mutations and mocks; they are labeled as such in the [evidence matrix](evidence-matrix.md).
-- A [Phase 10 report](phase10-release-readiness.md) records a prior feature-branch pipeline as 10/10; a later `main` 12/12 pipeline was **candidate-reported** in conversation. Neither is treated here as independently inspected evidence for the current uncommitted working tree or a release path.
+- Phase 14 reran the 27/27 Python tests, NetworkPolicy and capacity validators, application Helm lint/template for dev, Terraform formatting check, and `git diff --check`; each returned exit 0. The Python suite includes in-memory mutations and mocks, labeled as such in the [evidence matrix](evidence-matrix.md). This rerun did **not** include real `promtool` or all monitoring chart renders.
+- GitLab's public pipeline/job metadata independently shows [10/10 successful jobs on feature commit `d1f6d27`](https://gitlab.com/defo14/production-eks-devsecops-platform/-/pipelines/2947211080) and [12/12 on `main` commit `1f089a4`](https://gitlab.com/defo14/production-eks-devsecops-platform/-/pipelines/2947334170). Job logs were not inspected. The public API returned no pipeline for `b5e878d` at review time. Neither historical pipeline proves a protected-tag release or the unpublished documentation edits.
+
+The [safe local verification guide](portfolio-quickstart.md) lists available commands and prerequisites; it does not require AWS credentials or deployment.
 
 An older [baseline report](baseline-validation.md) called PrometheusRule syntax a pass while also saying `promtool` was unavailable. The Phase 12 tool execution above, not that baseline label, is the syntax evidence.
 

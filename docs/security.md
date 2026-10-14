@@ -7,17 +7,18 @@ This project includes DevSecOps controls across code, dependencies, containers, 
 - SonarQube static analysis and quality gate.
 - Trivy filesystem scan.
 - Trivy image scan before ECR promotion.
-- Checkov scan for Terraform, Helm, and Kubernetes manifests.
+- Terraform validation and Helm/monitoring checks in the GitLab definition; Checkov is not an enforced job in the current GitLab pipeline.
 
 ## Secrets
 
-No real secrets are stored in Git. The following committed values are explicit placeholders and must not be used as credentials:
+Do **not** assume the repository history is secret-free. An old Grafana administrator credential was reported in public Git history; its use or reuse has not been established. Treat it as exposed, investigate affected environments and rotate/invalidate it where applicable before actively sharing the repository. A read-only secret scan of the proposed public tree and history is still pending; do not publish credential values or raw scanner findings. Current configuration refers to an existing Kubernetes Secret rather than committing the Grafana password manifest.
 
-- `replace-with-strong-password-before-deploy` in the Grafana example Secret.
+Other example values are placeholders and must not be used as credentials:
+
 - `replace-with-external-secrets-or-sealed-secrets` in application values.
 - Example GitLab/Jenkins tokens, repository credentials, webhook URLs, and receiver names.
 
-Replace the chart-created Secret with one of:
+For a real deployment, supply the referenced Secret through an approved mechanism such as:
 
 - External Secrets Operator with AWS Secrets Manager.
 - Sealed Secrets.
