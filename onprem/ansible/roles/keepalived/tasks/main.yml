@@ -1,0 +1,44 @@
+---
+- name: Verify the configured host-only interface exists
+  ansible.builtin.assert:
+    that:
+      - keepalived_interface in ansible_interfaces
+    fail_msg: >-
+      {{ keepalived_interface }} is not present on {{ inventory_hostname }};
+      update keepalived_interface only after identifying the interface that owns {{ node_ip }}.
+
+- name: Install Keepalived
+  ansible.builtin.apt:
+    name: keepalived
+    state: present
+    update_cache: true
+
+- name: Install the HAProxy health script
+  ansible.builtin.copy:
+    dest: /usr/local/sbin/check-kubernetes-haproxy
+    owner: root
+    group: root
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      systemctl is-active --quiet haproxy
+
+- name: Configure unicast VIP election
+  ansible.builtin.template:
+    src: keepalived.conf.j2
+    dest: /etc/keepalived/keepalived.conf
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart keepalived
+
+- name: Apply Keepalived configuration
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start Keepalived
+  ansible.builtin.systemd:
+    name: keepalived
+    state: started
+    enabled: true
+

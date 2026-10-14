@@ -1,11 +1,21 @@
 terraform {
-  required_version = ">= 1.6.0"
+  required_version = ">= 1.7.0"
 
   required_providers {
     aws = {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+  }
+}
+
+# The ECR repository now belongs to terraform/shared/ecr. This guard removes
+# the legacy address from this state without deleting the remote repository.
+removed {
+  from = module.ecr
+
+  lifecycle {
+    destroy = false
   }
 }
 
@@ -48,13 +58,6 @@ module "vpc" {
   tags               = local.tags
 }
 
-module "ecr" {
-  source = "../../modules/ecr"
-
-  name = var.ecr_repository_name
-  tags = local.tags
-}
-
 module "eks" {
   source = "../../modules/eks"
 
@@ -80,3 +83,12 @@ module "iam" {
   tags                       = local.tags
 }
 
+module "ebs_csi" {
+  source = "../../modules/ebs-csi"
+
+  cluster_name      = module.eks.cluster_name
+  oidc_provider_arn = module.eks.oidc_provider_arn
+  oidc_provider_url = module.eks.oidc_provider
+  addon_version     = var.ebs_csi_addon_version
+  tags              = local.tags
+}

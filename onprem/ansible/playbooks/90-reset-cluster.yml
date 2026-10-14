@@ -1,0 +1,21 @@
+---
+- name: Reset kubeadm state for an explicit Phase 2 rollback
+  hosts: kubernetes_nodes
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Reset kubeadm state
+      ansible.builtin.command: kubeadm reset --force --cri-socket {{ containerd_socket }}
+      register: kubeadm_reset
+      changed_when: true
+      failed_when: kubeadm_reset.rc not in [0, 1]
+
+    - name: Remove generated Kubernetes and CNI state
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/cni/net.d
+        - /home/vagrant/.kube
+        - /root/.kube
+

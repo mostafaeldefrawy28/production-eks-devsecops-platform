@@ -1,0 +1,30 @@
+---
+- name: Generate short-lived worker join material
+  hosts: cp1
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Generate a worker join command
+      ansible.builtin.command: kubeadm token create --ttl 30m --print-join-command
+      register: generated_worker_join_command
+      changed_when: true
+      no_log: true
+
+    - name: Store ephemeral worker join material for this playbook run
+      ansible.builtin.set_fact:
+        kubeadm_worker_join_command: "{{ generated_worker_join_command.stdout | trim }}"
+      no_log: true
+
+- name: Join worker nodes
+  hosts: workers
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Join the worker to the VIP endpoint
+      ansible.builtin.command: >-
+        {{ hostvars['cp1'].kubeadm_worker_join_command }}
+        --cri-socket {{ containerd_socket }}
+        --ignore-preflight-errors {{ kubeadm_ignore_preflight_errors | join(',') }}
+      args:
+        creates: /etc/kubernetes/kubelet.conf
+      no_log: true

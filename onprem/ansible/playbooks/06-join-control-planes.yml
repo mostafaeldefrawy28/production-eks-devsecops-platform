@@ -1,0 +1,55 @@
+---
+- name: Generate short-lived control-plane join material
+  hosts: cp1
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Verify the first control plane is initialized
+      ansible.builtin.stat:
+        path: /etc/kubernetes/admin.conf
+      register: cp1_admin_conf
+
+    - name: Require an initialized first control plane
+      ansible.builtin.assert:
+        that: cp1_admin_conf.stat.exists
+        fail_msg: Run 05-bootstrap-first-control-plane.yml first.
+
+    - name: Generate a worker-compatible join command
+      ansible.builtin.command: kubeadm token create --ttl 30m --print-join-command
+      register: generated_join_command
+      changed_when: true
+      no_log: true
+
+    - name: Upload shared control-plane certificates
+      ansible.builtin.command: >-
+        kubeadm init phase upload-certs
+        --config /etc/kubernetes/kubeadm-init.yaml
+        --upload-certs
+      register: uploaded_certificates
+      changed_when: true
+      no_log: true
+
+    - name: Store ephemeral join material for this playbook run
+      ansible.builtin.set_fact:
+        kubeadm_join_command: "{{ generated_join_command.stdout | trim }}"
+        kubeadm_certificate_key: "{{ uploaded_certificates.stdout_lines | last | trim }}"
+      no_log: true
+
+- name: Join the remaining control-plane nodes sequentially
+  hosts: cp2:cp3
+  serial: 1
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Join as a stacked-etcd control-plane node
+      ansible.builtin.command: >-
+        {{ hostvars['cp1'].kubeadm_join_command }}
+        --control-plane
+        --certificate-key {{ hostvars['cp1'].kubeadm_certificate_key }}
+        --apiserver-advertise-address {{ node_ip }}
+        --apiserver-bind-port {{ kubernetes_api_backend_port }}
+        --cri-socket {{ containerd_socket }}
+        --ignore-preflight-errors {{ kubeadm_ignore_preflight_errors | join(',') }}
+      args:
+        creates: /etc/kubernetes/kubelet.conf
+      no_log: true

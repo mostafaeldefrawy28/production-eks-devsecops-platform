@@ -59,9 +59,9 @@ variable "cluster_endpoint_public_access" {
 }
 
 variable "node_instance_types" {
-  description = "EKS node instance types."
+  description = "EKS node instance types for the documented low-cost profile."
   type        = list(string)
-  default     = ["t3.medium"]
+  default     = ["t3.large"]
 }
 
 variable "node_min_size" {
@@ -82,15 +82,15 @@ variable "node_max_size" {
   default     = 3
 }
 
-variable "ecr_repository_name" {
-  description = "ECR repository name."
-  type        = string
-  default     = "platform-app"
-}
-
 variable "enable_alb_controller_irsa" {
   description = "Create IAM role for AWS Load Balancer Controller."
   type        = bool
   default     = true
 }
 
+variable "ebs_csi_addon_version" {
+  description = "EBS CSI managed add-on version verified as compatible with this cluster. Null uses the EKS default."
+  type        = string
+  default     = null
+  nullable    = true
+}

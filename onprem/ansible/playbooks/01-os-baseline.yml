@@ -1,0 +1,8 @@
+---
+- name: Configure the Phase 1 operating system baseline
+  hosts: kubernetes_nodes
+  gather_facts: true
+  any_errors_fatal: true
+  roles:
+    - role: common
+    - role: kernel

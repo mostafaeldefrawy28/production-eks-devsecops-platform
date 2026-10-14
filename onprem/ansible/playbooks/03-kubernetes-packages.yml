@@ -1,0 +1,8 @@
+---
+- name: Install pinned Kubernetes node packages
+  hosts: kubernetes_nodes
+  gather_facts: true
+  any_errors_fatal: true
+  roles:
+    - role: kubernetes
+

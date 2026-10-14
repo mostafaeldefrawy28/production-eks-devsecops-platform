@@ -1,0 +1,43 @@
+global_defs {
+    router_id K8S_HA_{{ inventory_hostname }}
+    script_user root
+    enable_script_security
+}
+
+vrrp_script check_haproxy {
+    script "/usr/local/sbin/check-kubernetes-haproxy"
+    interval 2
+    timeout 2
+    fall 2
+    rise 2
+    weight -60
+}
+
+vrrp_instance K8S_API_VIP {
+    state BACKUP
+    interface {{ keepalived_interface }}
+    virtual_router_id {{ keepalived_virtual_router_id }}
+    priority {{ keepalived_priority_by_host[inventory_hostname] }}
+    advert_int 1
+
+    unicast_src_ip {{ node_ip }}
+    unicast_peer {
+{% for host in groups['control_plane'] if host != inventory_hostname %}
+        {{ hostvars[host].node_ip }}
+{% endfor %}
+    }
+
+    authentication {
+        auth_type PASS
+        auth_pass {{ keepalived_auth_pass }}
+    }
+
+    virtual_ipaddress {
+        {{ kubernetes_api_vip }}/24 dev {{ keepalived_interface }}
+    }
+
+    track_script {
+        check_haproxy
+    }
+}
+

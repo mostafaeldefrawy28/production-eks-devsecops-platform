@@ -12,6 +12,17 @@ module "eks" {
   vpc_id     = var.vpc_id
   subnet_ids = var.private_subnet_ids
 
+  node_security_group_additional_rules = {
+    ingress_cluster_alb_controller_webhook = {
+      description                   = "EKS control plane to AWS Load Balancer Controller webhook"
+      protocol                      = "tcp"
+      from_port                     = 9443
+      to_port                       = 9443
+      type                          = "ingress"
+      source_cluster_security_group = true
+    }
+  }
+
   cluster_addons = {
     coredns = {
       most_recent = true
@@ -48,4 +59,3 @@ module "eks" {
 
   tags = var.tags
 }
-

@@ -1,0 +1,8 @@
+---
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    {{ private_network_interface }}:
+      addresses:
+        - {{ node_ip }}/24

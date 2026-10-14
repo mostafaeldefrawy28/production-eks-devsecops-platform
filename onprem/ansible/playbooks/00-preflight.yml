@@ -1,0 +1,27 @@
+---
+- name: Validate Phase 1 inventory topology
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Assert the expected six-node topology
+      ansible.builtin.assert:
+        that:
+          - groups.control_plane | length == 3
+          - groups.workers | length == 3
+          - groups.kubernetes_nodes | length == 6
+          - groups.kubernetes_nodes | unique | length == 6
+        fail_msg: Inventory must contain three control planes and three workers.
+
+- name: Verify SSH and Python access to every node
+  hosts: kubernetes_nodes
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Verify Ansible connectivity
+      ansible.builtin.ping:

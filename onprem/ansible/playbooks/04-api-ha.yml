@@ -1,0 +1,9 @@
+---
+- name: Configure the highly available Kubernetes API endpoint
+  hosts: control_plane
+  gather_facts: true
+  any_errors_fatal: true
+  roles:
+    - role: haproxy
+    - role: keepalived
+
