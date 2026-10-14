@@ -6,10 +6,12 @@ GitLab release pipeline, ECR push, GitOps Merge Request, or AWS deployment.
 ## Scope and local evidence
 
 - Working branch: `phase8/p0-p1-review`; baseline was clean at `b53bd7c`.
-- Previous GitLab pipeline `2947083907` for `b53bd7c` succeeded before these
-  uncommitted changes. It does **not** validate this Phase 10 configuration.
-- Changed: `.gitlab-ci.yml`, `ci/gitlab-ci.yml`, `tests/test_ci_gates.py`, and
-  this report. No commit, push, merge, deployment, or external pipeline trigger.
+- GitLab branch pipeline `2947211080` for `d1f6d27` succeeded with 10/10 jobs,
+  including the SonarQube availability configuration. This does **not** test the
+  `main`-only availability job or a real SonarQube Quality Gate.
+- Phase 10 changed `.gitlab-ci.yml`, `ci/gitlab-ci.yml`, `tests/test_ci_gates.py`,
+  and this report. The follow-up also updates `README.md` for honest status.
+  No merge, deployment, or external release pipeline was triggered by this work.
 - Local test command: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_ci_gates -v`.
   These tests include mocked rule evaluation and job statuses, not GitLab runtime.
 - Final local suite: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v`
@@ -89,9 +91,9 @@ silently after approval.
 
 ## GO / NO-GO
 
-- **Draft MR: conditional GO** after local review, a permitted commit/push,
-  GitLab CI Lint, and confirmation that MR pipelines cannot see production
-  credentials. None of those external steps was performed in Phase 10.
+- **Draft MR: conditional GO** after local review, GitLab CI Lint, and
+  confirmation that MR pipelines cannot see production credentials. The
+  feature-branch pipeline passed, but those MR-specific checks remain open.
 - **Merge to `main`: NO-GO** until branch protection, protected variables and
   tags, approvals, current-configuration GitLab pipeline behavior, and Grafana
   credential rotation/exposure are resolved. SonarQube may remain explicitly
