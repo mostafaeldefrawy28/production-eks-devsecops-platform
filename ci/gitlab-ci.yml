@@ -161,6 +161,8 @@ docker-push:
     - docker push "${IMAGE_URI}"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $AWS_ACCOUNT_ID != "" && $AWS_ACCESS_KEY_ID != "" && $AWS_SECRET_ACCESS_KEY != ""'
+      when: manual
+      allow_failure: true
 
 localstack-image-pipeline:
   stage: image-build

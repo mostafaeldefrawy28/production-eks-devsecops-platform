@@ -61,6 +61,14 @@ class GitLabGateTests(unittest.TestCase):
             self.assertEqual(fake_trivy_result(command), 1, job)
             self.assertEqual(fake_trivy_result(command.replace("--exit-code 1 ", "")), 0, job)
 
+    def test_ecr_push_requires_manual_approval(self) -> None:
+        push_rule = GITLAB["docker-push"]["rules"][0]
+        self.assertIn('$CI_COMMIT_BRANCH == "main"', push_rule["if"])
+        self.assertIn('$AWS_ACCOUNT_ID != ""', push_rule["if"])
+        self.assertEqual(push_rule["when"], "manual")
+        self.assertTrue(push_rule["allow_failure"])
+        self.assertEqual(GITLAB["gitops-update"]["rules"][0]["when"], "manual")
+
     def test_quality_gate_and_missing_sonar_configuration(self) -> None:
         sonar = GITLAB["sonarqube"]
         self.assertFalse(sonar["allow_failure"])
