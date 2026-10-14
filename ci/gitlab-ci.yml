@@ -228,12 +228,13 @@ localstack-image-pipeline:
   services:
     - name: docker:27.3.1-dind
       alias: docker
-      command: ["--insecure-registry=registry:5000"]
+      command: ["--insecure-registry=registry:5000", "--dns=127.0.0.11"]
     - name: registry:2
       alias: registry
     - name: localstack/localstack:3.8.1
       alias: localstack
   variables:
+    FF_NETWORK_PER_BUILD: "true"
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
     LOCALSTACK_ENDPOINT: http://localstack:4566
