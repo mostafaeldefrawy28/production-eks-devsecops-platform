@@ -150,7 +150,15 @@ class GitLabGateTests(unittest.TestCase):
         sonar = GITLAB["sonarqube"]
         self.assertFalse(sonar["allow_failure"])
         self.assertIn("-Dsonar.qualitygate.wait=true", sonar["script"][-1])
-        self.assertIn("$CI_COMMIT_BRANCH == \"main\"", sonar["rules"][0]["if"])
+        self.assertTrue(any('$CI_COMMIT_BRANCH == "main"' in rule.get("if", "") for rule in sonar["rules"]))
+        main = release_context(CI_COMMIT_TAG="", CI_COMMIT_BRANCH="main")
+        self.assertFalse(mock_job_enabled("sonarqube", main))
+        self.assertTrue(mock_job_enabled("sonarqube-availability", main))
+        self.assertTrue(mock_job_enabled("sonarqube", {**main, "SONAR_HOST_URL": "configured"}))
+        self.assertTrue(mock_job_enabled("sonarqube", {**main, "SONAR_TOKEN": "configured"}))
+        self.assertTrue(mock_job_enabled("sonarqube", release_context()))
+        self.assertFalse(mock_job_enabled("sonarqube-availability", release_context()))
+        self.assertIn("NOT CONFIGURED", GITLAB["sonarqube-availability"]["script"][0])
         environment = os.environ.copy()
         environment.pop("SONAR_HOST_URL", None)
         environment.pop("SONAR_TOKEN", None)
@@ -185,7 +193,8 @@ class GitLabGateTests(unittest.TestCase):
                 self.assertTrue(mock_job_enabled(job, context), (job, context))
             for job in RELEASE_JOBS:
                 self.assertFalse(mock_job_enabled(job, context), (job, context))
-        self.assertTrue(mock_job_enabled("sonarqube", release_context(CI_COMMIT_TAG="", CI_COMMIT_BRANCH="main")))
+        self.assertFalse(mock_job_enabled("sonarqube", release_context(CI_COMMIT_TAG="", CI_COMMIT_BRANCH="main")))
+        self.assertTrue(mock_job_enabled("sonarqube-availability", release_context(CI_COMMIT_TAG="", CI_COMMIT_BRANCH="main")))
 
     def test_untrusted_or_user_flagged_release_is_denied(self) -> None:
         contexts = (
