@@ -1,0 +1,8 @@
+---
+- name: Install and configure containerd
+  hosts: kubernetes_nodes
+  gather_facts: true
+  any_errors_fatal: true
+  roles:
+    - role: containerd
+

@@ -112,13 +112,14 @@ metadata:
   namespace: monitoring
 spec:
   hard:
-    # Prevent resource exhaustion
-    requests.cpu: "5"
-    requests.memory: "10Gi"
-    limits.cpu: "10"
-    limits.memory: "20Gi"
-    pods: "50"
-    persistentvolumeclaims: "10"
+    # Sized for production HA replicas plus monitoring DaemonSets on the
+    # configured six-node maximum, with headroom for chart sidecars and jobs.
+    requests.cpu: "10"
+    requests.memory: "16Gi"
+    limits.cpu: "24"
+    limits.memory: "36Gi"
+    pods: "80"
+    persistentvolumeclaims: "20"
 
 ---
 # Limit ranges to enforce minimum/maximum resources
@@ -152,91 +153,3 @@ spec:
       max:
         cpu: 4000m
         memory: 8Gi
-
----
-# Network Policy - restrict egress/ingress for monitoring namespace
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: monitoring-network-policy
-  namespace: monitoring
-spec:
-  podSelector: {}
-  policyTypes:
-    - Ingress
-    - Egress
-  
-  # Allow ingress from Prometheus scraping
-  ingress:
-    # From Prometheus in same namespace
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - protocol: TCP
-          port: 3100  # Loki
-        - protocol: TCP
-          port: 9090  # Prometheus
-        - protocol: TCP
-          port: 9093  # Alertmanager
-        - protocol: TCP
-          port: 3101  # Promtail metrics
-    
-    # From any pod with prometheus scrape annotation
-    - from:
-        - namespaceSelector: {}
-      ports:
-        - protocol: TCP
-          port: 8080   # App metrics
-        - protocol: TCP
-          port: 8888   # Collector metrics
-  
-  # Allow egress to monitoring services and external APIs
-  egress:
-    # To other monitoring components
-    - to:
-        - podSelector: {}
-      ports:
-        - protocol: TCP
-          port: 3100
-        - protocol: TCP
-          port: 9090
-        - protocol: TCP
-          port: 9093
-    
-    # To Kubernetes API
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-      ports:
-        - protocol: TCP
-          port: 443
-    
-    # To kubelet
-    - to:
-        - namespaceSelector: {}
-      ports:
-        - protocol: TCP
-          port: 10250
-    
-    # To external logging/metrics endpoints (if configured)
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-      ports:
-        - protocol: TCP
-          port: 443
-        - protocol: TCP
-          port: 80
-    
-    # DNS
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53

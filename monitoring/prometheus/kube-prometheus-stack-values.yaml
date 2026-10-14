@@ -182,6 +182,12 @@ alertmanager:
 # Grafana configuration
 grafana:
   enabled: true
+  testFramework:
+    enabled: false
+  # A single replica is intentional while Grafana uses its embedded database
+  # and a ReadWriteOnce PVC. Real Grafana HA requires an external database and
+  # a storage design that can be shared safely by multiple replicas.
+  replicas: 1
   admin:
     existingSecret: grafana-admin-credentials
     userKey: admin-user
@@ -219,6 +225,13 @@ grafana:
   
   # Datasources and dashboards auto-discovery
   sidecar:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
     datasources:
       enabled: true
       label: grafana_datasource
@@ -228,9 +241,27 @@ grafana:
       provider:
         foldersFromFilesystem: true
 
+  initChownData:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 64Mi
+
 # kube-state-metrics enabled
 kubeStateMetrics:
   enabled: true
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
 
 # prometheus-node-exporter enabled
 prometheus-node-exporter:
@@ -246,6 +277,23 @@ prometheus-node-exporter:
 # Prometheus Operator configuration
 prometheusOperator:
   enabled: true
+  admissionWebhooks:
+    patch:
+      resources:
+        requests:
+          cpu: 25m
+          memory: 32Mi
+        limits:
+          cpu: 100m
+          memory: 64Mi
+  prometheusConfigReloader:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
   resources:
     limits:
       cpu: 200m

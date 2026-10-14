@@ -8,6 +8,10 @@
 app/target/
 *.class
 
+# Python generated files
+**/__pycache__/
+*.py[cod]
+
 # Local environment
 .env
 .env.*
@@ -38,4 +42,9 @@ checkov-report.*
 # Kubernetes generated manifests
 rendered/
 *.kubeconfig
+monitoring/secrets/grafana-admin-secret.yaml
 
+# On-prem Vagrant/Ansible runtime state
+onprem/.vagrant/
+onprem/artifacts/
+*.retry

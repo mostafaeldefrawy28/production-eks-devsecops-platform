@@ -1,0 +1,6 @@
+aws_region                    = "us-east-1"
+project_name                  = "platform"
+repository_name               = "platform-app"
+image_tag_mutability          = "IMMUTABLE"
+scan_on_push                  = true
+untagged_image_retention_days = 14

@@ -51,6 +51,8 @@ else
 fi
 
 run_step "prometheus rule syntax" ./scripts/check-prometheus-rules.py monitoring/prometheus/rules-platform-app.yaml monitoring/observability/01-observability-stack-monitoring.yaml
+run_step "phase 0 documentation and dashboard provisioning" ./scripts/validate-phase0.sh
+run_step "on-prem phase 1 static validation" ./onprem/scripts/validate-static.sh
 
 if require_command kubectl && [ -d rendered ] && kubectl cluster-info >/dev/null 2>&1; then
   run_step "kubectl dry-run rendered manifests" kubectl apply --dry-run=client --validate=false -f rendered

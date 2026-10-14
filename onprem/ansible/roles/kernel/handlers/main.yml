@@ -1,0 +1,4 @@
+---
+- name: Apply kernel parameters
+  ansible.builtin.command: sysctl --system
+  changed_when: true

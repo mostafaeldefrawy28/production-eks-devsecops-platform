@@ -1,0 +1,9 @@
+---
+node_role: control-plane
+keepalived_interface: "{{ private_network_interface }}"
+keepalived_virtual_router_id: 57
+keepalived_auth_pass: K8SHA57
+keepalived_priority_by_host:
+  cp1: 150
+  cp2: 140
+  cp3: 130

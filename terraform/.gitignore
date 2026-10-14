@@ -1,0 +1,2 @@
+# Root-module provider locks are reviewed inputs for CI validation.
+!**/.terraform.lock.hcl

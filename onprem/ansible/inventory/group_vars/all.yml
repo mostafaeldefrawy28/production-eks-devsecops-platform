@@ -1,0 +1,55 @@
+---
+lab_network_cidr: 192.168.57.0/24
+private_network_interface: eth1
+kubernetes_api_vip: 192.168.57.10
+kubernetes_api_port: 6443
+kubernetes_api_backend_port: 6444
+kubernetes_pod_cidr: 10.244.0.0/16
+kubernetes_service_cidr: 10.96.0.0/12
+kubernetes_dns_domain: cluster.local
+containerd_socket: unix:///run/containerd/containerd.sock
+onprem_versions_file: "{{ inventory_dir }}/../../versions.env"
+containerd_package: "{{ lookup('ansible.builtin.ini', 'CONTAINERD_PACKAGE', type='properties', file=onprem_versions_file) }}"
+containerd_min_version: "{{ lookup('ansible.builtin.ini', 'CONTAINERD_MIN_VERSION', type='properties', file=onprem_versions_file) }}"
+kubernetes_minor: "{{ lookup('ansible.builtin.ini', 'KUBERNETES_MINOR', type='properties', file=onprem_versions_file) }}"
+kubernetes_version: "{{ lookup('ansible.builtin.ini', 'KUBERNETES_VERSION', type='properties', file=onprem_versions_file) }}"
+kubernetes_package_version: "{{ lookup('ansible.builtin.ini', 'KUBERNETES_PACKAGE_VERSION', type='properties', file=onprem_versions_file) }}"
+lab_timezone: Etc/UTC
+# The default demo profile uses one vCPU per control-plane VM to avoid the
+# VirtualBox/Hyper-V SMP boot stall observed on this 16 GiB evidence host.
+# The lite/full profiles should set this to an empty list.
+kubeadm_ignore_preflight_errors:
+  - NumCPU
+  - Mem
+
+lab_nodes:
+  - name: cp1
+    ip: 192.168.57.11
+  - name: cp2
+    ip: 192.168.57.12
+  - name: cp3
+    ip: 192.168.57.13
+  - name: worker1
+    ip: 192.168.57.21
+  - name: worker2
+    ip: 192.168.57.22
+  - name: worker3
+    ip: 192.168.57.23
+
+base_packages:
+  - apt-transport-https
+  - ca-certificates
+  - chrony
+  - conntrack
+  - curl
+  - ebtables
+  - ethtool
+  - git
+  - gnupg
+  - ipset
+  - jq
+  - nfs-common
+  - open-iscsi
+  - socat
+  - unzip
+  - vim

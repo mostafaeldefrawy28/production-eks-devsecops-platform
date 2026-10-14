@@ -1,0 +1,19 @@
+# Sensitive job search docs; never publish
+private/
+# Local credentials or secret-bearing files
+.env
+.env.*
+!.env.example
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+*.tfvars.json
+*.pem
+*.key
+kubeconfig*
+.aws/
+.azure/
+.DS_Store
+__pycache__/
+.vscode/*.code-snippets

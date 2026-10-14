@@ -48,6 +48,9 @@ spec:
       path: monitoring/observability
       directory:
         recurse: true
+    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+      targetRevision: main
+      path: monitoring/grafana
     
     # Git source for values files
     - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git

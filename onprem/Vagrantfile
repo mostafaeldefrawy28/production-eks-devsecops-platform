@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+require "yaml"
+
+ROOT_DIR = File.expand_path(__dir__)
+LAB_CONFIG = YAML.safe_load(
+  File.read(File.join(ROOT_DIR, "config", "lab.yml")),
+  permitted_classes: [],
+  aliases: false
+)
+
+VERSIONS = File.readlines(File.join(ROOT_DIR, "versions.env"), chomp: true)
+  .reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }
+  .to_h { |line| line.split("=", 2) }
+
+profile_name = ENV.fetch("LAB_PROFILE", LAB_CONFIG.fetch("default_profile"))
+profiles = LAB_CONFIG.fetch("profiles")
+unless profiles.key?(profile_name)
+  raise "Unknown LAB_PROFILE=#{profile_name.inspect}; choose one of: #{profiles.keys.join(', ')}"
+end
+
+profile = profiles.fetch(profile_name)
+box_name = ENV.fetch("VAGRANT_BOX", VERSIONS.fetch("VAGRANT_BOX"))
+box_version = ENV.fetch("VAGRANT_BOX_VERSION", VERSIONS.fetch("VAGRANT_BOX_VERSION", ""))
+
+Vagrant.configure("2") do |config|
+  config.vm.box = box_name
+  config.vm.box_version = box_version unless box_version.empty?
+  config.vm.boot_timeout = 600
+  config.vm.graceful_halt_timeout = 120
+  config.ssh.insert_key = false
+  config.ssh.keep_alive = true
+
+  # Phase 1 uses host-side Ansible, so a VirtualBox shared folder is unnecessary.
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  LAB_CONFIG.fetch("nodes").each do |node|
+    config.vm.define node.fetch("name") do |machine|
+      role_resources = profile.fetch(node.fetch("role"))
+      machine.vm.hostname = node.fetch("name")
+      machine.vm.network "private_network", ip: node.fetch("ip")
+
+      machine.vm.provider "virtualbox" do |vb|
+        vb.name = "#{LAB_CONFIG.fetch('lab_name')}-#{node.fetch('name')}"
+        vb.gui = false
+        vb.linked_clone = true
+        vb.memory = role_resources.fetch("memory_mb")
+        vb.cpus = role_resources.fetch("cpus")
+      end
+    end
+  end
+end

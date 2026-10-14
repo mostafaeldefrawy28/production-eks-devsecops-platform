@@ -41,8 +41,8 @@ alertmanager:
               storage: 20Gi
 
 grafana:
-  # HA: 2 replicas
-  replicas: 2
+  # Single replica while using the embedded database and a ReadWriteOnce PVC.
+  replicas: 1
   
   resources:
     requests:

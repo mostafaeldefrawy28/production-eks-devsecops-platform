@@ -1,0 +1,53 @@
+---
+- name: Identify the current API VIP owner
+  hosts: control_plane
+  gather_facts: false
+  tasks:
+    - name: Check for the VIP locally
+      ansible.builtin.shell: >-
+        set -o pipefail && ip -4 address show dev {{ keepalived_interface }} |
+        grep -Fqw {{ kubernetes_api_vip }}
+      args:
+        executable: /bin/bash
+      register: vip_owner_check
+      changed_when: false
+      failed_when: false
+
+- name: Assert one VIP owner and validate the Kubernetes API
+  hosts: cp1
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Assert exactly one control plane owns the VIP
+      ansible.builtin.assert:
+        that:
+          - >-
+            groups.control_plane |
+            map('extract', hostvars, 'vip_owner_check') |
+            map(attribute='rc') |
+            select('equalto', 0) |
+            list | length == 1
+        fail_msg: The API VIP must exist on exactly one control-plane node.
+
+    - name: Read verbose API readiness through the VIP kubeconfig
+      ansible.builtin.command: kubectl --kubeconfig /etc/kubernetes/admin.conf get --raw=/readyz?verbose
+      register: api_readiness
+      changed_when: false
+
+    - name: Read all registered nodes
+      ansible.builtin.command: kubectl --kubeconfig /etc/kubernetes/admin.conf get nodes -o json
+      register: registered_nodes
+      changed_when: false
+
+    - name: Parse registered node names
+      ansible.builtin.set_fact:
+        registered_node_names: >-
+          {{ (registered_nodes.stdout | from_json)['items'] |
+             map(attribute='metadata.name') | list | sort }}
+
+    - name: Assert the API and six-node registration
+      ansible.builtin.assert:
+        that:
+          - "'readyz check passed' in api_readiness.stdout"
+          - registered_node_names == (groups.kubernetes_nodes | sort)
+        fail_msg: API readiness or six-node registration failed.

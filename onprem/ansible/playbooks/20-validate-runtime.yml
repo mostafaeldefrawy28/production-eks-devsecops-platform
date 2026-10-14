@@ -1,0 +1,61 @@
+---
+- name: Validate the Phase 2 runtime and package pins
+  hosts: kubernetes_nodes
+  gather_facts: true
+  any_errors_fatal: true
+  tasks:
+    - name: Collect service state
+      ansible.builtin.service_facts:
+
+    - name: Collect package state
+      ansible.builtin.package_facts:
+        manager: apt
+
+    - name: Read containerd configuration
+      ansible.builtin.slurp:
+        src: /etc/containerd/config.toml
+      register: containerd_config
+
+    - name: Read the installed containerd version
+      ansible.builtin.command: containerd --version
+      register: containerd_version_output
+      changed_when: false
+
+    - name: Parse the installed containerd version
+      ansible.builtin.set_fact:
+        containerd_installed_version: >-
+          {{ containerd_version_output.stdout |
+             regex_search('[0-9]+\.[0-9]+\.[0-9]+') }}
+
+    - name: Read held packages
+      ansible.builtin.command: apt-mark showhold
+      register: held_packages
+      changed_when: false
+
+    - name: Assert runtime and Kubernetes package state
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['containerd.service'].state == 'running'
+          - containerd_installed_version is version(containerd_min_version, '>=')
+          - "'SystemdCgroup = true' in (containerd_config.content | b64decode)"
+          - ansible_facts.packages['kubeadm'][0].version == kubernetes_package_version
+          - ansible_facts.packages['kubelet'][0].version == kubernetes_package_version
+          - ansible_facts.packages['kubectl'][0].version == kubernetes_package_version
+          - "'kubeadm' in held_packages.stdout_lines"
+          - "'kubelet' in held_packages.stdout_lines"
+          - "'kubectl' in held_packages.stdout_lines"
+        fail_msg: "{{ inventory_hostname }} runtime or package pin does not match versions.env."
+
+- name: Validate API HA services
+  hosts: control_plane
+  gather_facts: true
+  any_errors_fatal: true
+  tasks:
+    - name: Collect service state
+      ansible.builtin.service_facts:
+
+    - name: Assert HAProxy and Keepalived are active
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['haproxy.service'].state == 'running'
+          - ansible_facts.services['keepalived.service'].state == 'running'

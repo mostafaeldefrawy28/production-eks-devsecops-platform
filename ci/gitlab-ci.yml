@@ -1,9 +1,12 @@
 stages:
   - lint
   - test
+  - terraform
   - package
   - security
-  - image
+  - image-build
+  - image-scan
+  - image-publish
   - helm
   - monitoring
   - gitops
@@ -26,7 +29,7 @@ lint:
   image: maven:3.9.9-eclipse-temurin-17
   script:
     - cd app
-    - mvn -B -DskipTests checkstyle:checkstyle
+    - mvn -B -DskipTests checkstyle:check
 
 yaml-lint:
   stage: lint
@@ -34,7 +37,7 @@ yaml-lint:
   before_script:
     - apk add --no-cache yamllint
   script:
-    - yamllint -d relaxed helm/ monitoring/ gitops/ || true
+    - yamllint -d relaxed helm/platform-app/values*.yaml monitoring/ gitops/
 
 monitoring-rules-validate:
   stage: lint
@@ -57,6 +60,22 @@ unit-test:
     reports:
       junit: app/target/surefire-reports/*.xml
 
+terraform-validate:
+  stage: terraform
+  image:
+    name: hashicorp/terraform:1.15.3
+    entrypoint: [""]
+  script:
+    - |
+      set -eu
+      export TF_PLUGIN_CACHE_DIR="$(mktemp -d)"
+      for tf_root in terraform/envs/dev terraform/envs/staging terraform/envs/prod terraform/shared/ecr; do
+        export TF_DATA_DIR="$(mktemp -d)"
+        terraform -chdir="${tf_root}" init -backend=false -input=false -lockfile=readonly -no-color
+        terraform -chdir="${tf_root}" validate -no-color
+      done
+  allow_failure: false
+
 package:
   stage: package
   image: maven:3.9.9-eclipse-temurin-17
@@ -71,10 +90,12 @@ sonarqube:
   stage: security
   image: maven:3.9.9-eclipse-temurin-17
   script:
+    - 'test -n "${SONAR_HOST_URL:-}" && test -n "${SONAR_TOKEN:-}"'
     - cd app
-    - mvn -B sonar:sonar -Dsonar.host.url="${SONAR_HOST_URL}" -Dsonar.token="${SONAR_TOKEN}" -Dsonar.projectKey=production-eks-devsecops-platform
+    - mvn -B -DskipTests verify sonar:sonar -Dsonar.host.url="${SONAR_HOST_URL}" -Dsonar.token="${SONAR_TOKEN}" -Dsonar.projectKey=production-eks-devsecops-platform -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300
+  allow_failure: false
   rules:
-    - if: '$SONAR_HOST_URL && $SONAR_TOKEN'
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 trivy-filesystem:
   stage: security
@@ -82,48 +103,67 @@ trivy-filesystem:
     name: aquasec/trivy:0.56.2
     entrypoint: [""]
   script:
-    - trivy fs --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output trivy-fs.sarif .
+    - trivy fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output trivy-fs.sarif .
+  allow_failure: false
   artifacts:
     when: always
     paths:
       - trivy-fs.sarif
 
-docker-build-push:
-  stage: image
+docker-build:
+  stage: image-build
   image: docker:27.3.1
   services:
     - docker:27.3.1-dind
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
-  before_script:
-    - apk update
-    - apk upgrade --no-cache libexpat
-    - apk add --no-cache aws-cli
-    - aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
   script:
     - docker build -t "${IMAGE_URI}" app
-    - docker push "${IMAGE_URI}"
+    - docker save -o platform-app-image.tar "${IMAGE_URI}"
+  artifacts:
+    paths:
+      - platform-app-image.tar
+    expire_in: 1 day
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $AWS_ACCOUNT_ID != "" && $AWS_ACCESS_KEY_ID != "" && $AWS_SECRET_ACCESS_KEY != ""'
 
 trivy-image:
-  stage: image
+  stage: image-scan
   image:
     name: aquasec/trivy:0.56.2
     entrypoint: [""]
+  dependencies:
+    - docker-build
   script:
-    - trivy image --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output trivy-image.sarif "${IMAGE_URI}"
+    - trivy image --input platform-app-image.tar --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output trivy-image.sarif
+  allow_failure: false
   artifacts:
     when: always
     paths:
       - trivy-image.sarif
-  needs:
-    - docker-build-push
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $AWS_ACCOUNT_ID != "" && $AWS_ACCESS_KEY_ID != "" && $AWS_SECRET_ACCESS_KEY != ""'
+
+docker-push:
+  stage: image-publish
+  image: docker:27.3.1
+  services:
+    - docker:27.3.1-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  dependencies:
+    - docker-build
+  before_script:
+    - apk add --no-cache aws-cli
+  script:
+    - docker load -i platform-app-image.tar
+    - aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+    - docker push "${IMAGE_URI}"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $AWS_ACCOUNT_ID != "" && $AWS_ACCESS_KEY_ID != "" && $AWS_SECRET_ACCESS_KEY != ""'
 
 localstack-image-pipeline:
-  stage: image
+  stage: image-build
   image: docker:27.3.1
   services:
     - name: docker:27.3.1-dind
@@ -149,6 +189,7 @@ localstack-image-pipeline:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
+      allow_failure: true
 
 helm-validate:
   stage: helm
@@ -204,5 +245,5 @@ gitops-update:
     - 'git diff --cached --quiet || git commit -m "chore(gitops): promote ${TARGET_ENV} to ${IMAGE_TAG}"'
     - git push "https://${GITLAB_USER_LOGIN}:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:${CI_COMMIT_BRANCH}"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $AWS_ACCOUNT_ID != "" && $AWS_ACCESS_KEY_ID != "" && $AWS_SECRET_ACCESS_KEY != ""'
       when: manual

@@ -1,0 +1,50 @@
+---
+- name: Bootstrap the first control-plane node through the API VIP
+  hosts: cp1
+  gather_facts: true
+  any_errors_fatal: true
+  tasks:
+    - name: Render the kubeadm initialization configuration
+      ansible.builtin.template:
+        src: ../templates/kubeadm-init.yaml.j2
+        dest: /etc/kubernetes/kubeadm-init.yaml
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Initialize the first control plane
+      ansible.builtin.command: kubeadm init --config /etc/kubernetes/kubeadm-init.yaml
+      args:
+        creates: /etc/kubernetes/admin.conf
+      register: kubeadm_init
+
+    - name: Wait for the VIP API socket
+      ansible.builtin.wait_for:
+        host: "{{ kubernetes_api_vip }}"
+        port: "{{ kubernetes_api_port }}"
+        timeout: 180
+
+    - name: Create the vagrant kubeconfig directory
+      ansible.builtin.file:
+        path: /home/vagrant/.kube
+        state: directory
+        owner: vagrant
+        group: vagrant
+        mode: "0700"
+
+    - name: Install the administrator kubeconfig for the vagrant user
+      ansible.builtin.copy:
+        src: /etc/kubernetes/admin.conf
+        dest: /home/vagrant/.kube/config
+        remote_src: true
+        owner: vagrant
+        group: vagrant
+        mode: "0600"
+
+    - name: Fetch the lab kubeconfig for host-side validation
+      ansible.builtin.fetch:
+        src: /etc/kubernetes/admin.conf
+        dest: "{{ playbook_dir }}/../../artifacts/admin.conf"
+        flat: true
+      no_log: true
+

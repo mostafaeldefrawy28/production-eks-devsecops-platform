@@ -1,0 +1,48 @@
+---
+- name: Validate the Phase 1 node baseline
+  hosts: kubernetes_nodes
+  gather_facts: true
+  any_errors_fatal: true
+  tasks:
+    - name: Collect service state
+      ansible.builtin.service_facts:
+
+    - name: Collect installed package state
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Read active swaps
+      ansible.builtin.command: swapon --show --noheadings
+      register: active_swaps
+      changed_when: false
+
+    - name: Read IPv4 forwarding state
+      ansible.builtin.command: sysctl -n net.ipv4.ip_forward
+      register: ipv4_forwarding
+      changed_when: false
+
+    - name: Read bridge IPv4 filtering state
+      ansible.builtin.command: sysctl -n net.bridge.bridge-nf-call-iptables
+      register: bridge_ipv4_filtering
+      changed_when: false
+
+    - name: Resolve every lab hostname
+      ansible.builtin.command: "getent hosts {{ item.name }}"
+      loop: "{{ lab_nodes }}"
+      changed_when: false
+
+    - name: Verify the node identity and baseline
+      ansible.builtin.assert:
+        that:
+          - ansible_hostname == inventory_hostname
+          - node_ip in ansible_all_ipv4_addresses
+          - active_swaps.stdout | trim == ""
+          - ipv4_forwarding.stdout == "1"
+          - bridge_ipv4_filtering.stdout == "1"
+          - "'chrony.service' in ansible_facts.services"
+          - ansible_facts.services['chrony.service'].state == "running"
+          - "'kubeadm' not in ansible_facts.packages"
+          - "'kubelet' not in ansible_facts.packages"
+          - "'kubectl' not in ansible_facts.packages"
+          - "'containerd' not in ansible_facts.packages"
+        fail_msg: "{{ inventory_hostname }} does not match the Phase 1 baseline."

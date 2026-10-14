@@ -1,0 +1,32 @@
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: {{ node_ip }}
+  bindPort: {{ kubernetes_api_backend_port }}
+nodeRegistration:
+  criSocket: {{ containerd_socket }}
+  ignorePreflightErrors:
+{% for preflight_error in kubeadm_ignore_preflight_errors %}
+    - {{ preflight_error }}
+{% endfor %}
+  kubeletExtraArgs:
+    - name: node-ip
+      value: {{ node_ip }}
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+kubernetesVersion: v{{ kubernetes_version }}
+controlPlaneEndpoint: "{{ kubernetes_api_vip }}:{{ kubernetes_api_port }}"
+apiServer:
+  certSANs:
+    - {{ kubernetes_api_vip }}
+    - kubernetes-api
+    - cp1
+    - cp2
+    - cp3
+networking:
+  podSubnet: {{ kubernetes_pod_cidr }}
+  serviceSubnet: {{ kubernetes_service_cidr }}
+  dnsDomain: {{ kubernetes_dns_domain }}
+controllerManager: {}
+scheduler: {}

@@ -8,10 +8,10 @@ prometheus:
     resources:
       requests:
         cpu: 1000m
-        memory: 4Gi
+        memory: 2Gi
       limits:
-        cpu: 4000m
-        memory: 8Gi
+        cpu: 2000m
+        memory: 4Gi
     
     # Long retention for compliance
     retention: 90d
@@ -70,8 +70,9 @@ alertmanager:
             topologyKey: kubernetes.io/hostname
 
 grafana:
-  # HA: 2 replicas in prod
-  replicas: 2
+  # Single replica while using the embedded database and a ReadWriteOnce PVC.
+  # Multi-replica Grafana requires an external database and shared storage.
+  replicas: 1
   
   resources:
     requests:
@@ -85,21 +86,6 @@ grafana:
     storageClassName: gp3-prod
     size: 50Gi
   
-  # Anti-affinity for HA
-  affinity:
-    podAntiAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 100
-          preference:
-            podAffinityTerm:
-              labelSelector:
-                matchExpressions:
-                  - key: app.kubernetes.io/name
-                    operator: In
-                    values:
-                      - grafana
-              topologyKey: kubernetes.io/hostname
-
 # Production ingress
 ingress:
   enabled: true
