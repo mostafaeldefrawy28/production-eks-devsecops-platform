@@ -12,14 +12,14 @@ prometheus:
       limits:
         cpu: 2000m
         memory: 4Gi
-    
+
     # Good retention for testing
     retention: 30d
     retentionSize: "50GB"
-    
+
     # HA: 2 replicas in staging
     replicas: 2
-    
+
     # Staging storage
     storageSpec:
       volumeClaimTemplate:
@@ -32,7 +32,7 @@ alertmanager:
   alertmanagerSpec:
     # HA: 2 replicas
     replicas: 2
-    
+
     storage:
       volumeClaimTemplate:
         spec:
@@ -43,7 +43,7 @@ alertmanager:
 grafana:
   # Single replica while using the embedded database and a ReadWriteOnce PVC.
   replicas: 1
-  
+
   resources:
     requests:
       cpu: 250m
@@ -51,6 +51,6 @@ grafana:
     limits:
       cpu: 750m
       memory: 768Mi
-  
+
   persistence:
     size: 25Gi
