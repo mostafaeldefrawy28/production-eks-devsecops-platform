@@ -32,7 +32,7 @@ rules:
       - get
       - list
       - watch
-  
+
   # Kubelet metrics
   - apiGroups: [""]
     resources:
@@ -40,14 +40,14 @@ rules:
       - nodes/stats
     verbs:
       - get
-  
+
   # Pod logs (optional for Loki integration)
   - apiGroups: [""]
     resources:
       - pods/log
     verbs:
       - get
-  
+
   # ConfigMap access for recording rules
   - apiGroups: [""]
     resources:
@@ -144,7 +144,7 @@ spec:
       default:
         cpu: 500m
         memory: 512Mi
-    
+
     # Pod limits
     - type: Pod
       min:
