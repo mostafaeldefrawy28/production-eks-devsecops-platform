@@ -111,6 +111,7 @@ class JenkinsGateTests(unittest.TestCase):
             if item.findtext("m:artifactId", namespaces=namespace) == "maven-checkstyle-plugin"
         )
         self.assertEqual(plugin.findtext("m:configuration/m:failOnViolation", namespaces=namespace), "true")
+        self.assertEqual(plugin.findtext("m:configuration/m:violationSeverity", namespaces=namespace), "warning")
         self.assertEqual(plugin.findtext("m:configuration/m:maxAllowedViolations", namespaces=namespace), "0")
 
 
