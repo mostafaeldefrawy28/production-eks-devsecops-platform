@@ -2,6 +2,8 @@
 
 **Private VS Code / Codex workspace** — prepared 14 October 2026.
 
+> **Archived intake snapshot:** This nested workspace does not contain a copied EKS source tree under `portfolio/aws-eks-devsecops/source/`. The parent `production-eks-devsecops-platform` repository **does** contain the actual Terraform, application, Helm, GitOps, monitoring and CI source at its root. For current evidence, use the parent [case study](../portfolio-case-study.md) and [evidence matrix](../evidence-matrix.md); do not treat the intake instructions below as the current project status.
+
 This workspace organizes two related but distinct tracks:
 
 1. **Technical proof of work:** audit, document, and—only when original code is available—improve cloud/DevOps projects for a public portfolio.
@@ -9,7 +11,7 @@ This workspace organizes two related but distinct tracks:
 
 ## Important: current status
 
-- The original **AWS EKS DevSecOps source code is NOT included**. Only descriptions in the CV exist here. Do not imply the project has been audited or rebuilt.
+- The original **AWS EKS DevSecOps source code is NOT included in this nested intake workspace**. The parent repository now contains the implementation; the historical statement here does not describe the parent repository. Do not infer AWS runtime from source presence.
 - CV achievements (e.g. provisioning reduced from 1–2 days to under 2 hours) are **candidate-reported**, not independently verified.
 - Outreach templates are drafts. **No message has been sent.**
 - Startup hiring / funding details are snapshots and must be rechecked before sending.

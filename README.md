@@ -1,12 +1,13 @@
 # Production EKS DevSecOps Platform with GitOps and Observability
 
-Production-style DevSecOps portfolio project for provisioning AWS EKS infrastructure, building and scanning a Spring Boot application, promoting container images through GitOps, and operating the platform with Prometheus, Grafana, Alertmanager, Loki, and Promtail.
+Production-style DevSecOps portfolio project with Terraform, a Spring Boot application, GitLab CI release definitions, GitOps manifests, and Prometheus/Grafana/Loki configuration. **AWS EKS deployment, protected-tag release, and end-to-end observability runtime have not been verified.**
 
 This project consolidates the strongest patterns from the original DevOps project ideas into one standalone, recruiter-friendly, engineer-runnable platform. It is intentionally structured as an end-to-end platform rather than separate tutorials.
 
 ## Contents
 
 - [Architecture](#architecture)
+- [Portfolio Evidence](#portfolio-evidence)
 - [Tools Used](#tools-used)
 - [Platform Status](#platform-status)
 - [Repository Structure](#repository-structure)
@@ -24,33 +25,15 @@ This project consolidates the strongest patterns from the original DevOps projec
 - [Cleanup](#cleanup)
 - [CV Bullets](#cv-bullets)
 
+## Portfolio Evidence
+
+Start with the [case study](docs/portfolio-case-study.md), [claim-to-evidence matrix](docs/evidence-matrix.md), [safe local checks](docs/portfolio-quickstart.md), and [runtime/publication backlog](docs/runtime-validation-backlog.md). They distinguish source code, real static tests, mock-based CI tests, historical pipeline results, and unverified runtime behavior. Do not use a green validation pipeline as evidence of AWS deployment or ECR/GitOps release.
+
 ## Architecture
 
-```mermaid
-flowchart LR
-  dev[Developer] --> git[Git Repository]
-  git --> ci[Jenkins or GitLab CI]
-  ci --> tests[Lint, Unit Tests, Maven Package]
-  tests --> sonar[SonarQube Quality Gate]
-  sonar --> trivy[Trivy FS and Image Scans]
-  trivy --> docker[Docker Build]
-  docker --> ecr[Amazon ECR]
-  ci --> gitops[Update GitOps Values]
-  gitops --> git
-  git --> argocd[Argo CD]
-  argocd --> eks[AWS EKS]
-  terraform[Terraform] --> infra[VPC, EKS, IAM/OIDC, ECR]
-  infra --> eks
-  eks --> app[Spring Boot App via Helm]
-  eks --> alb[AWS Load Balancer Controller]
-  alb --> users[Users]
-  eks --> prometheus[Prometheus]
-  prometheus --> grafana[Grafana]
-  prometheus --> alertmanager[Alertmanager]
-  eks --> loki[Loki and Promtail]
-```
+The [case-study diagram](docs/portfolio-case-study.md#system-architecture) separates source configuration from unverified runtime paths. In the current GitLab YAML, normal branch/MR/`main` validation does not publish images. A protected-tag release requires successful gates and manual approval; the GitOps job proposes a Draft MR rather than directly updating protected `main`.
 
-The production principle is simple: CI builds, scans, pushes images, and commits GitOps value changes. Argo CD reconciles Kubernetes state. CI does not directly deploy production workloads with `kubectl apply`.
+The intended release principle is scan before publication, then propose reviewed GitOps value changes. Argo CD reconciliation and the protected release path still need runtime validation; ordinary validation pipelines do not push images or deploy workloads.
 
 ## Tools Used
 
@@ -58,7 +41,7 @@ AWS EKS, Amazon ECR, Terraform, IAM/OIDC, Docker, Spring Boot, Maven, Jenkins, G
 
 ## Platform Status
 
-This repository currently contains the managed AWS EKS implementation. Its frozen baseline, AWS-dependent areas, and known placeholders are documented in [docs/current-state.md](docs/current-state.md), with exact results in [docs/baseline-validation.md](docs/baseline-validation.md).
+This repository contains source for an intended managed AWS EKS platform, not evidence of a deployed cluster. Its historical baseline, AWS-dependent areas, and known placeholders are documented in [docs/current-state.md](docs/current-state.md), with older results in [docs/baseline-validation.md](docs/baseline-validation.md).
 
 GitLab `main` validation reports SonarQube availability explicitly. When `SONAR_HOST_URL` or `SONAR_TOKEN` is configured, the mandatory Quality Gate runs and fails if the configuration is incomplete or the gate fails. With neither variable set, the pipeline reports **SonarQube not configured**; it does not claim a SonarQube pass. Protected-tag releases always require a successful SonarQube Quality Gate. GitLab release runtime and AWS EKS runtime remain unverified; see [Phase 10 release readiness](docs/phase10-release-readiness.md).
 
@@ -933,12 +916,4 @@ docs/screenshots/
 
 ## CV Bullets
 
-Production EKS DevSecOps Platform with GitOps and Observability
-
-- Built a production-style DevSecOps platform on AWS EKS using Terraform, Helm, Argo CD, Jenkins/GitLab CI, and Amazon ECR to automate infrastructure provisioning, container delivery, and GitOps-based deployments.
-- Designed CI/CD pipelines for a Spring Boot application with Maven tests, SonarQube quality gates, Trivy filesystem/image scans, Docker image build and push, Helm validation, and controlled promotion across dev, staging, and prod.
-- Implemented Kubernetes reliability and security controls including namespace separation, readiness/liveness probes, HPA, resource requests/limits, PodDisruptionBudgets, RBAC, Secrets, ConfigMaps, TLS ingress, and rolling updates.
-- Integrated Prometheus, Grafana, Alertmanager, ServiceMonitor resources, custom alert rules, and optional Loki/Promtail logging for pod health, HTTP errors, resource saturation, replica mismatch, and endpoint availability.
-- Added AWS-free local validation using LocalStack and a local registry to test container image build, push, verify, and pull flows before enabling real ECR credentials.
-
-Technologies: AWS EKS, Amazon ECR, Terraform, Helm, Argo CD, Jenkins, GitLab CI, Docker, Spring Boot, Maven, SonarQube, Trivy, Checkov, Prometheus, Grafana, Alertmanager, Loki, Promtail, Kubernetes.
+Use the three [evidence-based CV bullets](docs/portfolio-case-study.md#evidence-based-cv-bullets), not a claim of deployed AWS EKS or a completed release. They distinguish locally validated Terraform, tested CI gate definitions, and Prometheus rule syntax from unverified AWS, Jenkins, SonarQube and GitOps runtime.

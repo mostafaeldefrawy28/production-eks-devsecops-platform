@@ -86,26 +86,5 @@ grafana:
     storageClassName: gp3-prod
     size: 50Gi
 
-# Production ingress
-ingress:
-  enabled: true
-  ingressClassName: nginx-prod
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod
-    nginx.ingress.kubernetes.io/rate-limit: "100"
-  hosts:
-    - host: prometheus.company.com
-      paths:
-        - path: /
-          pathType: Prefix
-    - host: grafana.company.com
-      paths:
-        - path: /
-          pathType: Prefix
-  tls:
-    - secretName: prometheus-tls
-      hosts:
-        - prometheus.company.com
-    - secretName: grafana-tls
-      hosts:
-        - grafana.company.com
+# External ingress is intentionally not enabled. Real hostnames, TLS secrets,
+# ingress controller and access policy must be supplied and runtime-tested.

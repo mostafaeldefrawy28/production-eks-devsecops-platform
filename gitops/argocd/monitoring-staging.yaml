@@ -19,7 +19,6 @@ spec:
         valueFiles:
           - $values/monitoring/prometheus/kube-prometheus-stack-values.yaml
           - $values/monitoring/prometheus/values-staging.yaml
-      namespace: monitoring
 
     # Loki stack from Helm repo
     - repoURL: https://grafana.github.io/helm-charts
@@ -30,7 +29,6 @@ spec:
         valueFiles:
           - $values/monitoring/loki/loki-stack-values.yaml
           - $values/monitoring/loki/values-staging.yaml
-      namespace: monitoring
 
     # RBAC, NetworkPolicy, placeholder secrets, and monitoring-of-monitoring resources
     - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
