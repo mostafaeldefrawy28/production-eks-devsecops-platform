@@ -198,6 +198,19 @@ class GitLabGateTests(unittest.TestCase):
         self.assertIn("--insecure-registry=registry:5000", dind["command"])
         self.assertEqual(job["rules"][0]["when"], "manual")
         self.assertTrue(job["rules"][0]["allow_failure"])
+        test_branch = release_context(
+            CI_COMMIT_TAG="", CI_COMMIT_BRANCH="fix/ci-local-registry-dns",
+            CI_COMMIT_REF_PROTECTED="false",
+        )
+        self.assertEqual(mock_rule_when(job["rules"], test_branch), "manual")
+        self.assertEqual(
+            mock_rule_when(job["rules"], {**test_branch, "CI_PIPELINE_SOURCE": "merge_request_event"}),
+            "never",
+        )
+        self.assertEqual(
+            mock_rule_when(job["rules"], {**test_branch, "CI_COMMIT_BRANCH": "other-branch"}),
+            "never",
+        )
 
     def test_yaml_lint_does_not_hide_failure_or_parse_raw_helm_templates(self) -> None:
         command = GITLAB["yaml-lint"]["script"][0]
