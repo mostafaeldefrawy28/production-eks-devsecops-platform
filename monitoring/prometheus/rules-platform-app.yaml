@@ -222,19 +222,19 @@ spec:
             summary: "Alertmanager is down"
             description: "Alertmanager instance in {{ $labels.namespace }} is not responding."
 
-        # Warning: Alertmanager unhealthy cluster
+        # Warning: Alertmanager ready replicas below the configured StatefulSet count
         - alert: AlertmanagerClusterUnhealthy
           expr: |
-            min by (namespace) (
-              alertmanager_cluster_members{namespace=~".*"}
-            ) < 3
+            kube_statefulset_status_replicas_ready{namespace="monitoring",statefulset=~"alertmanager-.*"}
+            <
+            kube_statefulset_replicas{namespace="monitoring",statefulset=~"alertmanager-.*"}
           for: 5m
           labels:
             severity: warning
             component: observability
           annotations:
-            summary: "Alertmanager cluster is unhealthy"
-            description: "Only {{$value}} alertmanager members are available in cluster."
+            summary: "Alertmanager has fewer ready replicas than configured"
+            description: "Alertmanager StatefulSet {{ $labels.statefulset }} has {{$value}} ready replicas; check desired replicas and pods."
 
         # Warning: Loki down
         - alert: LokiDown

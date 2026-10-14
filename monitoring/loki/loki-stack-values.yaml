@@ -1,10 +1,10 @@
-# Enhanced Loki Stack - Production Ready Log Aggregation
+# Legacy single-tenant Loki stack; migration to supported charts is pending.
 
 loki:
   enabled: true
 
-  # Authentication
-  auth_enabled: true
+  # Loki has no built-in authentication. This deployment is single-tenant;
+  # NetworkPolicy limits callers. Multi-tenant use requires an auth proxy.
 
   # Persistence - 50GB for production log volume
   persistence:
@@ -29,17 +29,15 @@ loki:
     seccompProfile:
       type: RuntimeDefault
 
-  # Loki limits and retention
-  limits_config:
-    retention_period: 720h  # 30 days
-    max_streams_per_user: 1000
-    ingestion_rate_mb: 100
-    ingestion_burst_size_mb: 150
-
-  # Schema config
+  # These are query/ingestion limits, not proof of data deletion. Retention
+  # requires a compatible compactor/storage configuration and runtime checks.
   config:
+    auth_enabled: false
     limits_config:
       retention_period: 720h  # 30 days
+      max_streams_per_user: 1000
+      ingestion_rate_mb: 100
+      ingestion_burst_size_mb: 150
 
 # Promtail - Log shipper DaemonSet
 promtail:
@@ -70,7 +68,7 @@ promtail:
   # Promtail configuration
   config:
     clients:
-      - url: http://loki:3100/loki/api/v1/push
+      - url: http://loki-stack:3100/loki/api/v1/push
 
     # Enhanced scrape configuration
     scrape_configs:

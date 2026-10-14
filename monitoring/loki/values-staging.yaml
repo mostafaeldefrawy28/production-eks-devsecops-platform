@@ -2,9 +2,6 @@
 # Base: monitoring/loki/loki-stack-values.yaml
 
 loki:
-  limits_config:
-    retention_period: 336h  # 14 days
-
   config:
     limits_config:
       retention_period: 336h

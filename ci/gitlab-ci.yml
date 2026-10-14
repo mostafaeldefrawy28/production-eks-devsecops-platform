@@ -53,6 +53,7 @@ monitoring-rules-validate:
   script:
     - echo "Validating Prometheus alert rules syntax..."
     - python scripts/check-prometheus-rules.py monitoring/prometheus/rules-platform-app.yaml monitoring/observability/01-observability-stack-monitoring.yaml
+    - python -m unittest discover -s tests -p 'test_observability.py'
 
 unit-test:
   stage: test

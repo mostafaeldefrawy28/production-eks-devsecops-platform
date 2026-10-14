@@ -2,48 +2,8 @@
 # Monitoring-of-Monitoring ServiceMonitors and PrometheusRules
 # File: monitoring/observability/01-observability-stack-monitoring.yaml
 
-# ServiceMonitor for Prometheus self-monitoring
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  name: prometheus-self
-  namespace: monitoring
-  labels:
-    app.kubernetes.io/name: prometheus
-    release: kube-prometheus-stack
-spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: prometheus
-      app.kubernetes.io/instance: kube-prometheus-stack
-  endpoints:
-    - port: http
-      path: /metrics
-      interval: 30s
-      scrapeTimeout: 10s
-
----
-# ServiceMonitor for Alertmanager
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  name: alertmanager
-  namespace: monitoring
-  labels:
-    app.kubernetes.io/name: alertmanager
-    release: kube-prometheus-stack
-spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: alertmanager
-  endpoints:
-    - port: http
-      path: /metrics
-      interval: 30s
-      scrapeTimeout: 10s
-
----
-# ServiceMonitor for Loki
+# kube-prometheus-stack already renders Prometheus, Alertmanager and Grafana
+# ServiceMonitors. Only Loki and Promtail need custom discovery here.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -61,43 +21,23 @@ spec:
       path: /metrics
       interval: 30s
       scrapeTimeout: 10s
-
 ---
-# ServiceMonitor for Promtail
+# Promtail has no Service in the pinned loki-stack chart; scrape its pods.
 apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+kind: PodMonitor
 metadata:
   name: promtail
   namespace: monitoring
   labels:
     app.kubernetes.io/name: promtail
-    release: loki-stack
-spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: promtail
-  endpoints:
-    - port: http-metrics
-      path: /metrics
-      interval: 30s
-      scrapeTimeout: 10s
-
----
-# ServiceMonitor for Grafana
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  name: grafana
-  namespace: monitoring
-  labels:
-    app.kubernetes.io/name: grafana
     release: kube-prometheus-stack
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: grafana
-  endpoints:
-    - port: service
+      app.kubernetes.io/name: promtail
+      app.kubernetes.io/instance: loki-stack
+  podMetricsEndpoints:
+    - port: http-metrics
       path: /metrics
       interval: 30s
       scrapeTimeout: 10s
@@ -211,47 +151,3 @@ spec:
           annotations:
             summary: "Alertmanager memory usage is high"
             description: "Alertmanager in {{ $labels.namespace }} is using {{$value | humanize}}B of memory. Consider investigating memory leaks."
-
----
-# Service for exposing observability metrics
-apiVersion: v1
-kind: Service
-metadata:
-  name: observability-metrics
-  namespace: monitoring
-  labels:
-    app: observability-stack
-spec:
-  selector:
-    app: observability-stack
-  ports:
-    - name: metrics
-      port: 9090
-      targetPort: 9090
-  type: ClusterIP
-
----
-# PodMonitor to discover all pods in monitoring namespace
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
-metadata:
-  name: monitoring-namespace
-  namespace: monitoring
-  labels:
-    release: kube-prometheus-stack
-spec:
-  selector:
-    matchLabels: {}  # Match all pods in namespace
-  namespaceSelector:
-    matchNames:
-      - monitoring
-  podMetricsEndpoints:
-    - port: http
-      interval: 30s
-      scrapeTimeout: 10s
-    - port: metrics
-      interval: 30s
-      scrapeTimeout: 10s
-    - port: prometheus
-      interval: 30s
-      scrapeTimeout: 10s
