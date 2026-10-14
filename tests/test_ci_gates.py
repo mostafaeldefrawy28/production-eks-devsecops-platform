@@ -158,10 +158,23 @@ class GitLabGateTests(unittest.TestCase):
         self.assertTrue(mock_job_enabled("sonarqube", {**main, "SONAR_TOKEN": "configured"}))
         self.assertTrue(mock_job_enabled("sonarqube", release_context()))
         self.assertFalse(mock_job_enabled("sonarqube-availability", release_context()))
-        self.assertIn("NOT CONFIGURED", GITLAB["sonarqube-availability"]["script"][0])
+        availability = GITLAB["sonarqube-availability"]["script"][0]
+        self.assertIn("NOT CONFIGURED", availability)
         environment = os.environ.copy()
         environment.pop("SONAR_HOST_URL", None)
         environment.pop("SONAR_TOKEN", None)
+        unconfigured = subprocess.run(
+            ["sh", "-c", availability], env=environment,
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(unconfigured.returncode, 0)
+        self.assertIn("NOT CONFIGURED", unconfigured.stdout)
+        result = subprocess.run(
+            ["sh", "-c", sonar["script"][0]], env=environment,
+            capture_output=True, text=True, check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        environment["SONAR_HOST_URL"] = "http://sonar.invalid"
         result = subprocess.run(
             ["sh", "-c", sonar["script"][0]], env=environment,
             capture_output=True, text=True, check=False,
