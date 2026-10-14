@@ -4,7 +4,7 @@ alertmanager:
       resolve_timeout: 5m
       # Slack API key - set via secret
       slack_api_url: '${SLACK_WEBHOOK_URL}'
-    
+
     route:
       group_by:
         - alertname
@@ -22,13 +22,13 @@ alertmanager:
           group_wait: 10s
           group_interval: 2m
           repeat_interval: 1h
-        
+
         # Warning alerts go to ops team
         - matchers:
             - severity="warning"
           receiver: warning-slack
           repeat_interval: 12h
-    
+
     inhibit_rules:
       # Don't alert if pod is being deleted
       - source_matchers:
@@ -38,7 +38,7 @@ alertmanager:
         equal:
           - namespace
           - pod
-    
+
     receivers:
       # Default receiver - ops team Slack
       - name: default
@@ -48,7 +48,7 @@ alertmanager:
             text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
             send_resolved: true
             api_url: '${SLACK_WEBHOOK_URL}'
-      
+
       # Critical alerts - PagerDuty
       - name: critical-pagerduty
         slack_configs:
@@ -63,7 +63,7 @@ alertmanager:
             details:
               firing: '{{ template "pagerduty.default.instances" .Alerts.Firing }}'
               resolved: '{{ template "pagerduty.default.instances" .Alerts.Resolved }}'
-      
+
       # Warning alerts - Slack only
       - name: warning-slack
         slack_configs:
@@ -77,7 +77,7 @@ alertmanager:
             from: 'alertmanager@company.com'
             headers:
               Subject: 'WARNING: {{ .GroupLabels.alertname }}'
-    
+
     templates:
       - '/etc/alertmanager/config/*.tmpl'
 
