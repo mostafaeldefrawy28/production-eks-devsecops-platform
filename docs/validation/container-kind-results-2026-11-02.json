@@ -1,0 +1,324 @@
+{
+  "recorded_at": "2026-11-02T07:16:23.963574+00:00",
+  "status": "Local validation passed; source publication gate and AWS validation blocked",
+  "scope": "Local Docker/Compose and kind only. Not a deployed AWS/EKS/GitOps platform.",
+  "compose": {
+    "started_at": "2026-11-02T07:01:02.839958+00:00",
+    "scope": "Disposable local Compose; not AWS/ALB/GitOps",
+    "checks": {
+      "empty_database_migration": {
+        "tables_before_app": 0,
+        "successful_versions": [
+          "1"
+        ],
+        "application_role_superuser_createdb_createrole": [
+          false,
+          false,
+          false
+        ]
+      },
+      "api": {
+        "seeded_items": 20,
+        "unauthorized": 401,
+        "edge_status": 200,
+        "public_actuator": 404
+      },
+      "metrics": {
+        "scrape_up": 1,
+        "http_histogram_series": 138
+      },
+      "grafana": {
+        "dashboard_uid": "platform-app",
+        "provisioned_datasources": [
+          "prometheus",
+          "loki"
+        ]
+      },
+      "logs": {
+        "collector": "Alloy Docker API",
+        "loki_streams": 1,
+        "sample_lines": 5
+      },
+      "database_outage": {
+        "readiness_during": 503,
+        "liveness_during": 200,
+        "edge_data_api_during": 503,
+        "recovered": 200,
+        "same_app_start_time_and_restart_count": true,
+        "persisted_records": 20,
+        "experiment_seconds": 11.58
+      },
+      "application_outage": {
+        "edge_status": 502,
+        "prometheus_alert_received_by_alertmanager": true,
+        "external_notification_sent": false,
+        "recovered": 200,
+        "migration_not_reapplied": true
+      }
+    },
+    "status": "passed",
+    "finished_at": "2026-11-02T07:01:42.815338+00:00"
+  },
+  "kind": {
+    "started_at": "2026-11-02T07:04:03.978421+00:00",
+    "scope": "kind v1.36.4, local chart/NGINX/PVC, no Argo/ALB/AWS/CNI/HPA validation",
+    "checks": {
+      "initial": {
+        "ready_replicas": 2,
+        "persisted_records": 5
+      },
+      "pod_crash": {
+        "signal": "SIGKILL",
+        "exit_code": 137,
+        "same_pod_uid": true,
+        "restart_count_before": 0,
+        "restart_count_after": 1,
+        "observed_http_requests": 589,
+        "non_200_during_crash": 1,
+        "recovered": 200
+      },
+      "bad_readiness": {
+        "probe_failure_event_seen": true,
+        "new_unready_pods": 1,
+        "old_ready_pods": 2,
+        "edge_status": 200,
+        "rollout_completed": false
+      },
+      "bad_image": {
+        "observed_reason": "ErrImageNeverPull",
+        "image_pull_policy": "Never (preloaded local image fixture)",
+        "edge_status": 200,
+        "new_bad_pods": 1,
+        "rollout_completed": false
+      },
+      "high_cpu": {
+        "duration_seconds": 15.59,
+        "cpu_max": "50000 100000",
+        "measured_cpu_cores": 0.494,
+        "throttled_periods_increase": 153,
+        "edge_after": 200,
+        "hpa_tested": false
+      },
+      "no_backends": {
+        "edge_status": 502,
+        "proxy": "local NGINX, not AWS ALB",
+        "recovered": 200
+      }
+    },
+    "status": "passed",
+    "finished_at": "2026-11-02T07:07:49.195357+00:00"
+  },
+  "k6": {
+    "scope": "Patched image, Compose local HTTP proxy, authenticated read-only workload",
+    "configured_peak_iterations_per_second": 50,
+    "ramp_seconds": 10,
+    "hold_seconds": 40,
+    "cooldown_seconds": 5,
+    "http_requests": 2380,
+    "achieved_average_requests_per_second": 43.27307269570276,
+    "http_duration_p95_ms": 11.738998849999994,
+    "http_duration_mean_ms": 5.08547605546218,
+    "http_duration_max_ms": 95.080716,
+    "failed_http_rate": 0,
+    "checks_passed": 4760,
+    "checks_failed": 0,
+    "dropped_iterations": 0,
+    "exit_code": 0
+  },
+  "image_identity": {
+    "docker_image": "sha256:11c4e2bad97262f502fcb2ab727ac9c4c84ba3220c98d8c02fee9a3792be1608",
+    "compose_image": "sha256:11c4e2bad97262f502fcb2ab727ac9c4c84ba3220c98d8c02fee9a3792be1608",
+    "runtime_brotli": "brotli-libs-1.2.1-r0 x86_64 {brotli} (MIT) [installed]",
+    "compose_jar_sha256": "12a0274638891ead8cc0cc9ac97098a2bd2cb712586bc44cab27050c08dd55a3",
+    "kind_pods": [
+      {
+        "name": "platform-app-79cf79bdcb-dmhc2",
+        "image_id": "sha256:b5a43d9fb9e56c171ffe0b0548f44c3862d2da628a0b6438ad4c8c5f0df6955a",
+        "ready": true,
+        "jar_sha256": "12a0274638891ead8cc0cc9ac97098a2bd2cb712586bc44cab27050c08dd55a3",
+        "brotli": "brotli-libs-1.2.1-r0 x86_64 {brotli} (MIT) [installed]"
+      },
+      {
+        "name": "platform-app-79cf79bdcb-nbvkd",
+        "image_id": "sha256:b5a43d9fb9e56c171ffe0b0548f44c3862d2da628a0b6438ad4c8c5f0df6955a",
+        "ready": true,
+        "jar_sha256": "12a0274638891ead8cc0cc9ac97098a2bd2cb712586bc44cab27050c08dd55a3",
+        "brotli": "brotli-libs-1.2.1-r0 x86_64 {brotli} (MIT) [installed]"
+      }
+    ]
+  },
+  "application_image_scan": {
+    "scanner": "Trivy 0.76.1",
+    "exit_code": 0,
+    "severity_filter": [
+      "HIGH",
+      "CRITICAL"
+    ],
+    "ignore_unfixed": true,
+    "cve_ignore_used": false,
+    "reported_vulnerabilities": 0,
+    "reported_secrets": 0,
+    "fixed_package": {
+      "name": "brotli-libs",
+      "cve": "CVE-2026-111497",
+      "observed_severity_before": "CRITICAL",
+      "before": "1.2.0-r1",
+      "after": "1.2.1-r0"
+    },
+    "trivy_artifact_id": "sha256:f115fe177885fb32d9ca93f3bcdcd66283ffe7887cb434aea4a68c241c0608c4"
+  },
+  "source_scan": {
+    "exit_code": 1,
+    "proposed_exception_automatically_applied": false,
+    "status": "Publication blocked",
+    "reported_fixed_high_critical_dependency_vulnerabilities": 0,
+    "reported_secrets": 0,
+    "misconfiguration_findings": [
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf",
+        "title": "A security group rule should not allow unrestricted egress to any IP address."
+      },
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf",
+        "title": "A security group rule should not allow unrestricted egress to any IP address."
+      },
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf",
+        "title": "A security group rule should not allow unrestricted egress to any IP address."
+      }
+    ],
+    "exception_expiry": "2026-12-02",
+    "note": "The proposed comparison flag is not an approval. Actual worker SG allows any IPv4 on TCP/443."
+  },
+  "static_gate": {
+    "exit_code": 0,
+    "java_database": "Disposable PostgreSQL 17 inside local kind; restricted application role; port-forward 15434",
+    "python_tests": 36,
+    "java_tests": 6,
+    "java_tests_skipped": 0,
+    "java_checkstyle_violations": 0,
+    "deployable_terraform_roots_validated": 6,
+    "rds_module_validated": true,
+    "rds_provider_mock_tests_passed": 1,
+    "platform_yaml_json_source_files_parsed": 60,
+    "custom_prometheus_rules": 33,
+    "fixture_config_checks_exit_code": 0
+  },
+  "localstack": {
+    "exit_code": 0,
+    "mode": "registry",
+    "flow": [
+      "build",
+      "push",
+      "tag-check",
+      "pull"
+    ],
+    "real_aws_calls": false,
+    "proves_amazon_ecr_iam_or_oidc": false
+  },
+  "aws": {
+    "profile": "portfolio-lab",
+    "region": "us-east-1",
+    "init_exit_code": 0,
+    "apply_performed": false,
+    "budget_usd": 20,
+    "identity_verified": false,
+    "plan_exit_code": 1,
+    "plan_successful": false,
+    "error": "The config profile portfolio-lab could not be found",
+    "sts_identity_verified": false,
+    "permissions_verified": false,
+    "successful_plan": false,
+    "aws_resources_created_by_this_work": false,
+    "account_inspected_for_other_resources": false,
+    "cost_estimate_available": false,
+    "default_profile_used": false,
+    "constraints": "aws-validation-constraints.md"
+  },
+  "cleanup": {
+    "started_at": "2026-11-02T07:15:18.092899+00:00",
+    "scope": "Only local resources created by this pass; no AWS account inspection",
+    "actions": [
+      {
+        "command": [
+          "/tmp/platform-tools/kind",
+          "delete",
+          "cluster",
+          "--name",
+          "platform-validation",
+          "--kubeconfig",
+          "reports/validation-pass/kubeconfig"
+        ],
+        "exit_code": 0
+      },
+      {
+        "command": [
+          "docker",
+          "compose",
+          "--env-file",
+          "reports/validation-pass/compose.env",
+          "-f",
+          "docker-compose.validation.yml",
+          "down",
+          "--volumes"
+        ],
+        "exit_code": 0
+      },
+      {
+        "command": [
+          "docker",
+          "compose",
+          "-f",
+          "docker-compose.localstack.yml",
+          "down",
+          "--volumes"
+        ],
+        "exit_code": 0
+      }
+    ],
+    "independent_checks": {
+      "compose_containers": [],
+      "kind_node_containers": [],
+      "compose_volumes": [],
+      "compose_networks": [],
+      "localstack_container": [],
+      "registry_container": []
+    },
+    "remaining_user_contexts": [
+      "docker-desktop",
+      "kind-observability-lab"
+    ],
+    "status": "passed",
+    "finished_at": "2026-11-02T07:15:28.237694+00:00",
+    "ignored_credential_kubeconfig_and_failed_plan_removed": true,
+    "images_and_build_caches_retained": true,
+    "aws_inspected": false
+  },
+  "limitations": [
+    "No AWS plan/apply, EKS runtime, ALB, ACM/DNS, ESO, real ECR or GitHub OIDC execution",
+    "No Argo reconciliation or GitOps rollback test",
+    "No HPA scaling, VPC CNI enforcement, AWS storage restore or failover test",
+    "Local crash recovered with one non-200 observed; zero downtime is not proven",
+    "Short steady read benchmark is separate from fault windows and cold-start behavior",
+    "No external alert notification or complete Kubernetes dashboard validation in Compose",
+    "Application image scan does not establish monitoring image security or eliminate unfixed findings"
+  ],
+  "ignored_raw_evidence_sha256": {
+    "compose-results.json": "f65ab9fc7b31a9e1fb9569c48ff70bc331c23f8b3e5c4bf2a0781c99536c5011",
+    "kind-results.json": "0c8dc8c7339b32dc8fa94625e2c92d857bf51e2b79e18bdda804a8e63b26c4a4",
+    "k6-compose.json": "757a123f8d91434e19793a7147062535a0aed70d054c06fe2d79de66a294b9fc",
+    "k6-compose.log": "1a3d9856e9bfc7e7e67735e6c5aa27e02c10281c7bb6a5f63cb0d3c2715f971c",
+    "trivy-image-patched.json": "785659e8dfe4e9945f111f52814ad4ed495192ca7fe04473e8df26092b33a847",
+    "final-static-gate.log": "496e498ce5ed88673e734641ceabe36c08aade8130592ab84783932305a94cf4",
+    "fixture-checks.log": "c5f74bad4c8f04bc1e732c55b4e04d2c96c09c90863b7ed4d8e85d7a68d873ec",
+    "localstack-smoke.log": "96aa5adcc59a930fb1484d8582c9254a36a2948cd579179e9bd4a1029f501063",
+    "terraform-plan.log": "a8a9fc05cf73a57c415bca46cf234c37ec45be0c0108b3cc2ab1c7801929faaa",
+    "cleanup-results.json": "0cc34692a8ed09bd61953c65b7abc12744b69bae78914f4c255e2f8b83fc3b1e"
+  }
+}

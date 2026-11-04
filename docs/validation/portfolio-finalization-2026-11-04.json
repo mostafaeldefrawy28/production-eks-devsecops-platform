@@ -1,0 +1,154 @@
+{
+  "date": "2026-11-04",
+  "timezone": "Africa/Cairo",
+  "status": "Production-style DevSecOps platform, locally validated. AWS deployment has not been executed.",
+  "mode": "Documentation, cleanup and portfolio finalization; AWS intentionally deferred",
+  "aws_commands_run_this_phase": false,
+  "aws_profile_configuration_attempted": false,
+  "live_aws_plan_run": false,
+  "terraform_apply_run": false,
+  "terraform_destroy_run": false,
+  "aws_resources_created": false,
+  "commit_performed": false,
+  "push_performed": false,
+  "platform_and_validation_code_changed_this_phase": false,
+  "preserved_existing_evidence_sha256": {
+    "docs/validation/aws-predeployment-status-2026-11-04.json": "82ebc612839a746e2c27f57948302c0508be5f82462545f59dcc864408b03bd9",
+    "docs/validation/container-kind-results-2026-11-02.json": "b323c228aec87cf828e3a8a638b5dc5fcb0de6688afb701ada4d7bc09bb9a3c7",
+    "docs/validation/aws-0104-review-2026-11-04.json": "e27d71bb36664e484e50e151be758912d70696d1489619194a33d2eef0a29e21",
+    "docs/validation/local-results-2026-11-02.json": "f7fadd6898621d253ad55e118a3023d9de7ae762923217429a54ef4df3a467b1"
+  },
+  "current_tree_secret_scan": {
+    "exit_code": 0,
+    "source_candidate_files": 338,
+    "findings": [],
+    "scope": "Current Git-tracked and non-ignored untracked source snapshot; no ignored credentials/state/raw reports; no OCR/history scanning; final audit metadata generated after scan"
+  },
+  "unfiltered_source_scan": {
+    "scanner": "Trivy 0.76.1",
+    "exit_code": 1,
+    "ignore_proposal_loaded": false,
+    "ignore_unfixed": true,
+    "severity_scope": [
+      "HIGH",
+      "CRITICAL"
+    ],
+    "reported_fixed_dependency_vulnerabilities": 0,
+    "reported_secrets": 0,
+    "unresolved_misconfigurations": [
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf"
+      },
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf"
+      },
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf"
+      }
+    ],
+    "release_gate": "blocked"
+  },
+  "history_review": {
+    "path": "monitoring/secrets/grafana-admin-secret.yaml",
+    "reachable_commits_with_manifest": [
+      "81be555f2ec528cca664c7534305b6ed975149f0"
+    ],
+    "secret_values_extracted": false,
+    "rotation_verified": false,
+    "scope": "Known historical Grafana Secret path metadata; not a complete Git-history secrets scan"
+  },
+  "hygiene": {
+    "source_candidate_files": 338,
+    "forbidden_filename_candidates": [],
+    "executable_binary_candidates": [],
+    "ignore_checks": {
+      "reports/validation-pass/compose.env": true,
+      "reports/validation-pass/kubeconfig": true,
+      "reports/validation-pass/staging.tfplan": true,
+      "reports/portfolio-finalization-2026-11-04/tools/trivy": true,
+      "app/target/platform-app.jar": true,
+      "rendered/platform-app.yaml": true,
+      "terraform/envs/dev/operator.tfvars": true,
+      "terraform/envs/dev/operator.tfvars.json": true,
+      "cloud.plan.json": true,
+      ".aws/credentials": true,
+      "kubeconfig": true,
+      "operator.key": true
+    },
+    "raw_reports_and_existing_local_artifacts_preserved": true,
+    "screenshot_pdf_ocr_performed": false,
+    "full_git_history_secret_scan_performed": false,
+    "personal_workspace_tracked_files_unchanged": 12
+  },
+  "checks_this_phase": {
+    "python_tests_passed": 36,
+    "python_test_failures": 0,
+    "yaml_json_source_parse_exit_code": 0,
+    "platform_source_documents": 60,
+    "terraform_fmt_exit_code": 0,
+    "local_markdown_file_targets_resolve": true,
+    "git_diff_check_exit_code": 0,
+    "historical_json_hashes_unchanged": true
+  },
+  "historical_verified_results": {
+    "runtime_date": "2026-11-02",
+    "record": "container-kind-results-2026-11-02.json",
+    "java_tests_passed": 6,
+    "java_skipped": 0,
+    "docker_stack": true,
+    "fresh_postgres_migration": true,
+    "database_recovery_without_app_restart": true,
+    "terraform_helm_yaml_prometheus_static_validation": true,
+    "local_kubernetes_failure_cases": true,
+    "sigkill_non_200_before_recovery": 1,
+    "sigkill_http_observations": 589,
+    "zero_downtime_claim": false,
+    "k6": {
+      "label": "Local benchmark \u2014 not production performance evidence.",
+      "requests": 2380,
+      "achieved_average_requests_per_second": 43.27307269570276,
+      "aggregate_p95_ms": 11.738998849999994,
+      "http_error_rate": 0,
+      "duration_seconds": 55,
+      "ramp_seconds": 10,
+      "hold_seconds": 40,
+      "cooldown_seconds": 5,
+      "workload": "status plus authenticated work-item reads every fifth per-VU iteration; exact per-endpoint counts/latencies not exported",
+      "scope": "Same-laptop loopback HTTP via NGINX; one app, local PostgreSQL with 20 fixture rows",
+      "memory_limits_mib": {
+        "app": 512,
+        "postgres": 256
+      }
+    },
+    "container_critical_finding_remediated_and_rescanned": true,
+    "fixture_cleanup_verified": true,
+    "runtime_reexecuted_this_phase": false
+  },
+  "future_aws_gates": [
+    "Dedicated approved identity/profile exists",
+    "Effective least-privilege provisioning and cleanup permissions verified",
+    "Broad HTTPS egress remediated and tested",
+    "Approved ephemeral lab scope/configuration/cost/cleanup plus separate explicit authorization"
+  ],
+  "sharing_limitations": [
+    "Known historical Grafana credential use/reuse/rotation unresolved",
+    "Text scan does not inspect ignored credentials, image/PDF contents or full Git history",
+    "Three AWS-0104 findings remain; no clean cloud-release gate claim",
+    "No AWS runtime, performance, EKS deployment, HA or zero-downtime evidence"
+  ],
+  "checkpoint_manifest": "git-checkpoint-files-2026-11-04.json",
+  "raw_evidence_sha256": {
+    "python-tests.log": "6dd5d267a240d251c968f38309792b9982024bbe01113be131e5de26c697731c",
+    "source-scan.log": "ac580b57b2d88ed68bfa049c343155050b4b576575b62f73aa15777c9e43c86a",
+    "publication-secrets-final.json": "535d2a8650a201acc551910a24ede401d9d1f4567db8ba180aa7e1ecfefd54d0",
+    "publication-secrets-final-status.json": "c9bfcdfcef6bca08373fcae8e75a2d1f105c9518a385e92fe1266f75de573427",
+    "history-secret-metadata.json": "c4479b18f3cc2e0c07d218cd10add1ee71e3ca9953ead3c371e340e2c66f0e35",
+    "hygiene-results.json": "b6e9a26081d2e5b8822a3f2617dacd2c165e844ec078bb382e4e32d925cb9027"
+  }
+}

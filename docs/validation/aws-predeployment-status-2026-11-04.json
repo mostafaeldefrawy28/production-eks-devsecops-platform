@@ -1,0 +1,201 @@
+{
+  "review_date": "2026-11-04",
+  "timezone": "Africa/Cairo",
+  "decision": "NOT READY FOR AWS APPLY",
+  "phase": "AWS pre-deployment validation only",
+  "baseline": {
+    "branch": "portfolio/final-review",
+    "head": "750214f96ad9ee9c42b6ca6b7fd784f68a8e257f",
+    "modified_or_type_changed": 54,
+    "untracked_files": 93,
+    "checkpoint_archive": "reports/aws-predeployment-2026-11-04/validated-source-checkpoint.tar.gz",
+    "checkpoint_archive_sha256": "cab9992430615ead35cf0e7e2551fda5842bae57881f280e9766be1d4aabcbc1",
+    "original_manifest": "reports/aws-predeployment-2026-11-04/baseline-manifest.json",
+    "commit_performed": false,
+    "push_performed": false,
+    "production_and_validation_code_unchanged_during_review": true
+  },
+  "aws_identity": {
+    "profile": "portfolio-lab",
+    "region": "us-east-1",
+    "exit_code": 255,
+    "identity_verified": false,
+    "apply_performed": false,
+    "default_profile_used": false,
+    "error": "aws: [ERROR]: The config profile (portfolio-lab) could not be found"
+  },
+  "terraform": {
+    "init_run_this_review": false,
+    "validate_run_this_review": false,
+    "plan_run_this_review": false,
+    "reason": "Identity preflight failed; stopped AWS provisioning work",
+    "previous_real_plan_date": "2026-11-02",
+    "previous_real_plan_exit_code": 1,
+    "successful_aws_plan_available": false,
+    "resources_to_create": null,
+    "resources_to_change": null,
+    "resources_to_destroy": null,
+    "resource_inventory_class": "Source intent only; no actual AWS plan",
+    "apply_performed": false
+  },
+  "source_scan": {
+    "date": "2026-11-04",
+    "scanner": "Trivy 0.76.1",
+    "exit_code": 1,
+    "findings_count": 3,
+    "rule": "AWS-0104",
+    "severity": "CRITICAL",
+    "true_positives": true,
+    "findings_record": "aws-0104-review-2026-11-04.json",
+    "ignorefile_applied": false,
+    "reported_fixed_high_critical_dependency_vulnerabilities": 0,
+    "reported_secrets": 0,
+    "scan_policy": {
+      "scanners": [
+        "vuln",
+        "secret",
+        "misconfig"
+      ],
+      "severities": [
+        "HIGH",
+        "CRITICAL"
+      ],
+      "ignore_unfixed": true
+    },
+    "final_scan_created_at": "2026-11-04T07:36:46.787470806+02:00"
+  },
+  "python_reverification": {
+    "tests_run": 36,
+    "failures": 0,
+    "errors": 0,
+    "exit_code": 0,
+    "setup": "Repository-pinned PyYAML/hcl2 installed in ignored venv; venv bin on PATH for subprocesses"
+  },
+  "historical_java_runtime_evidence": {
+    "date": "2026-11-02",
+    "tests_passed": 6,
+    "skipped": 0,
+    "rerun_today": false,
+    "record": "container-kind-results-2026-11-02.json"
+  },
+  "benchmark_context": {
+    "original_run_date": "2026-11-02",
+    "original_metrics": {
+      "scope": "Patched image, Compose local HTTP proxy, authenticated read-only workload",
+      "configured_peak_iterations_per_second": 50,
+      "ramp_seconds": 10,
+      "hold_seconds": 40,
+      "cooldown_seconds": 5,
+      "http_requests": 2380,
+      "achieved_average_requests_per_second": 43.27307269570276,
+      "http_duration_p95_ms": 11.738998849999994,
+      "http_duration_mean_ms": 5.08547605546218,
+      "http_duration_max_ms": 95.080716,
+      "failed_http_rate": 0,
+      "checks_passed": 4760,
+      "checks_failed": 0,
+      "dropped_iterations": 0,
+      "exit_code": 0
+    },
+    "workload": "GET /api/status; every fifth per-VU iteration GET /api/work-items?limit=20 with bearer token",
+    "aggregate_metrics": true,
+    "per_endpoint_counts_or_latencies_exported": false,
+    "exact_80_20_split_proven": false,
+    "preallocated_vus": 5,
+    "max_active_vus_observed_in_summary": 1,
+    "app_memory_limit_mib": 512,
+    "postgres_memory_limit_mib": 256,
+    "compose_app_cpu_quota_set": false,
+    "seeded_work_items": 20,
+    "transport": "Local loopback HTTP through NGINX; same laptop load generator",
+    "original_run_observations": {
+      "logical_cpus": 12,
+      "docker_vm_memory_approx_gb": 8
+    },
+    "followup_host_inventory": {
+      "date": "2026-11-04",
+      "cpu": "Intel Core i5-10500H @ 2.50GHz",
+      "physical_cores": 6,
+      "logical_cpus": 12,
+      "os": "Ubuntu 26.04 LTS",
+      "kernel": "6.6.114.1-microsoft-standard-WSL2",
+      "architecture": "x86_64",
+      "wsl_visible_memory_kib": 8014936,
+      "not_captured_in_original_benchmark": true
+    },
+    "production_performance_claim": false,
+    "zero_downtime_claim": false
+  },
+  "cost_review": {
+    "region": "us-east-1",
+    "currency": "USD",
+    "hard_total_budget": 20,
+    "scenario": "Illustrative source-derived four-hour configuration, not actual plan or verified bill ceiling",
+    "scenario_fixed_components": {
+      "eks": 0.4,
+      "ec2_two_t3_large": 0.6656,
+      "nat_one": 0.18,
+      "rds_single_az_micro": 0.064,
+      "hypothetical_alb_one_lcu": 0.122,
+      "public_ipv4_three": 0.06
+    },
+    "scenario_selected_fixed_subtotal": 1.4916,
+    "extra_planning_allowance_not_quote": 5,
+    "scenario_with_allowance": 6.4916,
+    "verified_maximum_total_cost": null,
+    "apply_approved": false,
+    "excluded": [
+      "storage",
+      "snapshots",
+      "CPU credits",
+      "ECR",
+      "KMS/secrets/S3 requests",
+      "logs",
+      "NAT data",
+      "cross-AZ/internet transfer",
+      "tax",
+      "overruns",
+      "retained assets",
+      "existing spend"
+    ],
+    "rds_actual_instance_sku": "9HPEGXQTDDGH53C9",
+    "rds_unused_reservation_sku_used": false,
+    "rds_catalog_publication_date": "2026-10-29T07:06:35Z",
+    "price_sources": [
+      "https://aws.amazon.com/eks/pricing/",
+      "https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20East%20%28N.%20Virginia%29/Linux/index.json",
+      "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "https://aws.amazon.com/vpc/pricing/",
+      "https://aws.amazon.com/elasticloadbalancing/pricing/",
+      "https://aws.amazon.com/privatelink/pricing/"
+    ]
+  },
+  "exception": {
+    "approved": false,
+    "necessary": null,
+    "expiry": "2026-12-02",
+    "date_reason": "Administrative 30-day review window from 2026-11-02 proposal; no AWS operational requirement",
+    "auto_revokes_aws_rules": false,
+    "default_gate_already_blocked": true
+  },
+  "blockers": [
+    "Missing named profile; identity/non-root/dedicated least-privilege and cleanup permissions unverified",
+    "No successful plan, account baseline or state/backend ownership check",
+    "Three public-egress true positives; replacement flow paths and allow/deny runtime validation absent",
+    "No approved temporary configuration with required tags/propagation and capacity/addon/private-access inputs",
+    "No complete plan-based cost ceiling under $20 including teardown/retention",
+    "RDS protection/final snapshot and other retained/controller resources need reviewed cleanup procedure",
+    "Real image/repo/optional secret/TLS inputs and exact validation scope not selected",
+    "Validated baseline is preserved locally but clean commit remains owner action",
+    "No apply authorization in this phase"
+  ],
+  "aws_resources_created_by_this_review": false,
+  "aws_account_inspected_for_other_resources": false,
+  "ignored_raw_evidence_sha256": {
+    "aws-identity.log": "fd5e547f33d36a82af677c3f8a65b20a1d93876ceee826a982184b8b7857d083",
+    "source-scan-final.log": "7dc927546e2b0a2605982c7fda44fd9104ef42a817c6960ac47d3f9f533d0322",
+    "python-tests.log": "024a9e272b85af6a3b40b7822a10233da3650f5be00176de29d1a8ffcfdab717",
+    "baseline-manifest.json": "8663a66af4219b65b645135121f9703d7bdf61529782fc2d9be416067d8d0abc",
+    "rds-selected-price-rows.json": "d00d155b8f899406325da91cb1f931ae5950a81a5532ed9ca0e814f7e4a648c4"
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "date": "2026-11-04",
+  "branch": "portfolio/local-validation-final",
+  "branch_created": true,
+  "mode": "Owner-authorized local logical checkpoint; no AWS execution",
+  "public_publication_ready": false,
+  "credential_rotation_status": "Owner reports unknown or potentially active use",
+  "credential_rotation_verified": false,
+  "history_rewritten": false,
+  "force_push_performed": false,
+  "remote_push_performed": false,
+  "visibility_changed": false,
+  "remote_host": "gitlab.com",
+  "read_only_remote_ref_query_succeeded": true,
+  "advertised_remote_branch_objects_present_locally": true,
+  "history_scan_before_checkpoint": {
+    "reachable_commits": 21,
+    "unique_objects": {
+      "commit": 21,
+      "tree": 259,
+      "blob": 482
+    },
+    "generic_scanner": "Trivy 0.76.1 secret scanner over reachable blob/commit/tag snapshots",
+    "generic_exit_code": 0,
+    "generic_findings": 0,
+    "known_compromised_credential_occurrences": [
+      {
+        "object_id": "6bab7e416e475f2e16524f3e66e79ece3a672e0b",
+        "type": "blob",
+        "path": "docs/security.md"
+      },
+      {
+        "object_id": "3dd2ace9559c34a494e585550228764a50b340fb",
+        "type": "blob",
+        "path": "monitoring/secrets/grafana-admin-secret.yaml"
+      }
+    ],
+    "structural_secret_manifests": [
+      {
+        "object_id": "3dd2ace9559c34a494e585550228764a50b340fb",
+        "path": "monitoring/secrets/grafana-admin-secret.yaml",
+        "type": "Historical Kubernetes Secret data/stringData present; values not recorded"
+      }
+    ],
+    "values_printed_or_included_in_metadata": false,
+    "clean": false,
+    "post_rewrite_scan_performed": false,
+    "scope_limitations": [
+      "No unreachable/reflog-only object scan",
+      "No remote hidden refs, caches or forks purged",
+      "No screenshot/PDF OCR"
+    ]
+  },
+  "current_source_scan": {
+    "files": 341,
+    "generic_secret_scan_exit_code": 0,
+    "generic_secret_findings": 0,
+    "known_compromised_value_current_tree_occurrences": [],
+    "note": "Current publication snapshot; historical copies remain. Final audit metadata generated after scan."
+  },
+  "source_gate": {
+    "exit_code": 1,
+    "proposal_loaded": false,
+    "findings": [
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf"
+      },
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf"
+      },
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf"
+      }
+    ]
+  },
+  "local_reverification": {
+    "python_tests_passed": 36,
+    "python_failures": 0,
+    "terraform_fmt_exit_code": 0,
+    "yaml_json_source_parser_exit_code": 0,
+    "platform_source_documents": 60
+  },
+  "checkpoint_commit_groups": [
+    {
+      "subject": "feat: harden production-style platform architecture",
+      "files": 62
+    },
+    {
+      "subject": "feat: add resilient database integration and secret management",
+      "files": 13
+    },
+    {
+      "subject": "test: add load and failure-recovery validation",
+      "files": 23
+    },
+    {
+      "subject": "ci: strengthen validation and security pipelines",
+      "files": 18
+    },
+    {
+      "subject": "docs: add runbooks disaster recovery cost and architecture records",
+      "files": 28
+    },
+    {
+      "subject": "docs: finalize locally validated portfolio evidence",
+      "files": 17
+    }
+  ],
+  "execution_record": "Actual commits are recorded by Git log and ignored local reports after the audit is captured",
+  "original_evidence_sha256": {
+    "docs/validation/aws-predeployment-status-2026-11-04.json": "82ebc612839a746e2c27f57948302c0508be5f82462545f59dcc864408b03bd9",
+    "docs/validation/container-kind-results-2026-11-02.json": "b323c228aec87cf828e3a8a638b5dc5fcb0de6688afb701ada4d7bc09bb9a3c7",
+    "docs/validation/git-checkpoint-files-2026-11-04.json": "a40fd9cdec4206b8f4c32cd003d45ecb78bdbcba9a6ede4714c62c57a3588465",
+    "docs/validation/aws-0104-review-2026-11-04.json": "e27d71bb36664e484e50e151be758912d70696d1489619194a33d2eef0a29e21",
+    "docs/validation/local-results-2026-11-02.json": "f7fadd6898621d253ad55e118a3023d9de7ae762923217429a54ef4df3a467b1",
+    "docs/validation/portfolio-finalization-2026-11-04.json": "0e2b9454dfa9e30ff3ad7da2d1b0735120e3f69040a1cca9a701fec3a34d4b21"
+  },
+  "aws_commands_executed": false,
+  "github_publication_performed": false,
+  "remaining_blockers": [
+    "Identify service(s) and revoke/rotate compromised credential; verify old authentication fails",
+    "After rotation, remove both historical copies/representations in an isolated rewrite and rescan every selected ref",
+    "Coordinate any existing-remote history replacement without pushing internal/private refs",
+    "Select and authenticate the intended GitHub repository; review public/privacy scope before publication"
+  ],
+  "checkpoint_first_five_commits": [
+    {
+      "sha": "b8f8ee285c3df0271da393a51f6f97fb5f19db7d",
+      "subject": "feat: harden production-style platform architecture",
+      "files": 62
+    },
+    {
+      "sha": "72c956ca9a1c63398215bb1896889bdd424c2501",
+      "subject": "feat: add resilient database integration and secret management",
+      "files": 13
+    },
+    {
+      "sha": "6e83bd10ed792c49d3d1f75a015293c5ffc83de6",
+      "subject": "test: add load and failure-recovery validation",
+      "files": 23
+    },
+    {
+      "sha": "97b27494ffca1ed6f8cd3486673e59cab5a2b762",
+      "subject": "ci: strengthen validation and security pipelines",
+      "files": 18
+    },
+    {
+      "sha": "f702d8e1e4d13d8f6fce271d6f9c71aa0e59462c",
+      "subject": "docs: add runbooks disaster recovery cost and architecture records",
+      "files": 28
+    }
+  ],
+  "cosmetic_cleanup": {
+    "file": "monitoring/rules/platform-app.yaml",
+    "change": "Removed extra blank line at EOF discovered when reviewing newly staged files",
+    "parsed_yaml_semantics_unchanged": true
+  }
+}

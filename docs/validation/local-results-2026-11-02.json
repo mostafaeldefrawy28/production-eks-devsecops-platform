@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-02",
+  "source": "Uncommitted local working tree; no cloud deployment",
+  "strict_validation_exit_code": 0,
+  "python_tests_passed": 35,
+  "java_tests_passed": 6,
+  "java_tests_skipped": 0,
+  "terraform_rds_provider_mock_plan_tests_passed": 1,
+  "runtime": {
+    "java": "Amazon Corretto 17.0.21",
+    "spring_boot": "4.0.9",
+    "postgresql": "17.11 (local test binary)",
+    "path": "127.0.0.1:18081; no ALB/EKS/Docker"
+  },
+  "k6": {
+    "version": "2.3.0",
+    "arrival_rate_target_per_second": 5,
+    "configured_ramp_hold_cooldown": [
+      "5s",
+      "10s",
+      "3s"
+    ],
+    "requests": 72,
+    "achieved_requests_per_second": 4.178416704020663,
+    "p95_ms": 7.62298485,
+    "http_error_rate": 0,
+    "payload_failure_rate": 0,
+    "dropped_iterations": 0,
+    "all_example_thresholds_passed": true,
+    "limitation": "Short local read smoke including DB reads; not a capacity/production benchmark"
+  },
+  "database_outage": {
+    "before": {
+      "readiness": 200,
+      "api": 200,
+      "items": 4
+    },
+    "database_stopped": {
+      "readiness": 503,
+      "liveness": 200,
+      "api": 503
+    },
+    "recovered": {
+      "readiness": 200,
+      "api": 200,
+      "items": 4,
+      "same_application_process": true
+    }
+  },
+  "not_run": [
+    "AWS plan/apply and state migration",
+    "Docker build and image scan",
+    "LocalStack smoke",
+    "GitHub hosted release/OIDC/ECR/PR",
+    "SonarQube",
+    "ALB/ACM/Route53",
+    "ESO/CNI runtime",
+    "alert delivery",
+    "Alloy cutover",
+    "RDS backup/restore/failover"
+  ],
+  "restricted_database_role": {
+    "bootstrap_sql_executed": true,
+    "superuser": false,
+    "create_database": false,
+    "create_role": false,
+    "java_tests_passed": 6,
+    "java_tests_skipped": 0
+  }
+}

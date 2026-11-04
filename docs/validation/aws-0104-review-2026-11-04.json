@@ -1,0 +1,209 @@
+{
+  "review_date": "2026-11-04",
+  "scan_created_at": "2026-11-04T07:27:04.347253426+02:00",
+  "scanner": "Trivy 0.76.1",
+  "scan_exit_code": 1,
+  "proposed_exception_applied": false,
+  "shared_root_cause": "One reusable HTTPS rule instantiated in three independent environment roots",
+  "findings": [
+    {
+      "environment": "dev",
+      "rule": "AWS-0104",
+      "rule_title": "A security group rule should not allow unrestricted egress to any IP address.",
+      "severity": "CRITICAL",
+      "resource": "module.platform.module.eks.module.eks.aws_security_group_rule.node[\"egress_https\"]",
+      "root_file": "terraform/envs/dev/main.tf",
+      "root_lines": {
+        "StartLine": 30,
+        "EndLine": 54
+      },
+      "source_file": "terraform/modules/eks/main.tf",
+      "source_start_line": 43,
+      "source_end_line": 50,
+      "source_cidr_line": 49,
+      "vendor_file": "terraform-aws-modules/eks/aws/node_groups.tf",
+      "vendor_rule_start_line": 230,
+      "vendor_cidr_line": 247,
+      "vendor_module_version": "20.37.2",
+      "occurrence_chain": [
+        {
+          "Resource": "aws_security_group_rule.node[\"egress_https\"]",
+          "Filename": "terraform-aws-modules/eks/aws/node_groups.tf",
+          "Location": {
+            "StartLine": 230,
+            "EndLine": 252
+          }
+        },
+        {
+          "Resource": "module.eks",
+          "Filename": "terraform/modules/eks/main.tf",
+          "Location": {
+            "StartLine": 1,
+            "EndLine": 110
+          }
+        },
+        {
+          "Resource": "module.eks",
+          "Filename": "terraform/modules/platform/main.tf",
+          "Location": {
+            "StartLine": 32,
+            "EndLine": 47
+          }
+        },
+        {
+          "Resource": "module.platform",
+          "Filename": "terraform/envs/dev/main.tf",
+          "Location": {
+            "StartLine": 30,
+            "EndLine": 54
+          }
+        }
+      ],
+      "source_workloads": [
+        "Worker host processes including kubelet/image pulls",
+        "Pods sharing the worker SG, subject to additional independently enforced policies"
+      ],
+      "destination": "0.0.0.0/0",
+      "protocol": "tcp",
+      "port": 443,
+      "true_positive": true,
+      "reason": "Public IPv4 destination is unrestricted even though the destination port is limited to 443",
+      "risk": "Unrestricted outbound HTTPS enables exfiltration and command-and-control from a compromised source",
+      "preferred_remediation": "Remove egress_https after privately routing AWS calls, mirroring required images and providing a restricted source-retrieval path; permit endpoint SGs and S3 prefix list instead",
+      "exception_required": "Not established; do not approve the broad rule. The unchanged stack needs outbound dependencies but arbitrary IPv4 is not an intrinsic requirement."
+    },
+    {
+      "environment": "prod",
+      "rule": "AWS-0104",
+      "rule_title": "A security group rule should not allow unrestricted egress to any IP address.",
+      "severity": "CRITICAL",
+      "resource": "module.platform.module.eks.module.eks.aws_security_group_rule.node[\"egress_https\"]",
+      "root_file": "terraform/envs/prod/main.tf",
+      "root_lines": {
+        "StartLine": 30,
+        "EndLine": 54
+      },
+      "source_file": "terraform/modules/eks/main.tf",
+      "source_start_line": 43,
+      "source_end_line": 50,
+      "source_cidr_line": 49,
+      "vendor_file": "terraform-aws-modules/eks/aws/node_groups.tf",
+      "vendor_rule_start_line": 230,
+      "vendor_cidr_line": 247,
+      "vendor_module_version": "20.37.2",
+      "occurrence_chain": [
+        {
+          "Resource": "aws_security_group_rule.node[\"egress_https\"]",
+          "Filename": "terraform-aws-modules/eks/aws/node_groups.tf",
+          "Location": {
+            "StartLine": 230,
+            "EndLine": 252
+          }
+        },
+        {
+          "Resource": "module.eks",
+          "Filename": "terraform/modules/eks/main.tf",
+          "Location": {
+            "StartLine": 1,
+            "EndLine": 110
+          }
+        },
+        {
+          "Resource": "module.eks",
+          "Filename": "terraform/modules/platform/main.tf",
+          "Location": {
+            "StartLine": 32,
+            "EndLine": 47
+          }
+        },
+        {
+          "Resource": "module.platform",
+          "Filename": "terraform/envs/prod/main.tf",
+          "Location": {
+            "StartLine": 30,
+            "EndLine": 54
+          }
+        }
+      ],
+      "source_workloads": [
+        "Worker host processes including kubelet/image pulls",
+        "Pods sharing the worker SG, subject to additional independently enforced policies"
+      ],
+      "destination": "0.0.0.0/0",
+      "protocol": "tcp",
+      "port": 443,
+      "true_positive": true,
+      "reason": "Public IPv4 destination is unrestricted even though the destination port is limited to 443",
+      "risk": "Unrestricted outbound HTTPS enables exfiltration and command-and-control from a compromised source",
+      "preferred_remediation": "Remove egress_https after privately routing AWS calls, mirroring required images and providing a restricted source-retrieval path; permit endpoint SGs and S3 prefix list instead",
+      "exception_required": "Not established; do not approve the broad rule. The unchanged stack needs outbound dependencies but arbitrary IPv4 is not an intrinsic requirement."
+    },
+    {
+      "environment": "staging",
+      "rule": "AWS-0104",
+      "rule_title": "A security group rule should not allow unrestricted egress to any IP address.",
+      "severity": "CRITICAL",
+      "resource": "module.platform.module.eks.module.eks.aws_security_group_rule.node[\"egress_https\"]",
+      "root_file": "terraform/envs/staging/main.tf",
+      "root_lines": {
+        "StartLine": 30,
+        "EndLine": 54
+      },
+      "source_file": "terraform/modules/eks/main.tf",
+      "source_start_line": 43,
+      "source_end_line": 50,
+      "source_cidr_line": 49,
+      "vendor_file": "terraform-aws-modules/eks/aws/node_groups.tf",
+      "vendor_rule_start_line": 230,
+      "vendor_cidr_line": 247,
+      "vendor_module_version": "20.37.2",
+      "occurrence_chain": [
+        {
+          "Resource": "aws_security_group_rule.node[\"egress_https\"]",
+          "Filename": "terraform-aws-modules/eks/aws/node_groups.tf",
+          "Location": {
+            "StartLine": 230,
+            "EndLine": 252
+          }
+        },
+        {
+          "Resource": "module.eks",
+          "Filename": "terraform/modules/eks/main.tf",
+          "Location": {
+            "StartLine": 1,
+            "EndLine": 110
+          }
+        },
+        {
+          "Resource": "module.eks",
+          "Filename": "terraform/modules/platform/main.tf",
+          "Location": {
+            "StartLine": 32,
+            "EndLine": 47
+          }
+        },
+        {
+          "Resource": "module.platform",
+          "Filename": "terraform/envs/staging/main.tf",
+          "Location": {
+            "StartLine": 30,
+            "EndLine": 54
+          }
+        }
+      ],
+      "source_workloads": [
+        "Worker host processes including kubelet/image pulls",
+        "Pods sharing the worker SG, subject to additional independently enforced policies"
+      ],
+      "destination": "0.0.0.0/0",
+      "protocol": "tcp",
+      "port": 443,
+      "true_positive": true,
+      "reason": "Public IPv4 destination is unrestricted even though the destination port is limited to 443",
+      "risk": "Unrestricted outbound HTTPS enables exfiltration and command-and-control from a compromised source",
+      "preferred_remediation": "Remove egress_https after privately routing AWS calls, mirroring required images and providing a restricted source-retrieval path; permit endpoint SGs and S3 prefix list instead",
+      "exception_required": "Not established; do not approve the broad rule. The unchanged stack needs outbound dependencies but arbitrary IPv4 is not an intrinsic requirement."
+    }
+  ],
+  "source_configuration_sha256": "01490a8ebd4e8da27ff9405ce51c861c1d6a65238966a0140c9339fb1ac14b55"
+}

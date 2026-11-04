@@ -1,919 +1,313 @@
-# Production EKS DevSecOps Platform with GitOps and Observability
+# Production-Style EKS DevSecOps Platform
 
-Production-style DevSecOps portfolio project with Terraform, a Spring Boot application, GitLab CI release definitions, GitOps manifests, and Prometheus/Grafana/Loki configuration. **AWS EKS deployment, protected-tag release, and end-to-end observability runtime have not been verified.**
+**Terraform • Kubernetes • Helm • Argo CD • GitHub Actions • PostgreSQL • Prometheus • Grafana • Security • Failure Testing**
 
-This project consolidates the strongest patterns from the original DevOps project ideas into one standalone, recruiter-friendly, engineer-runnable platform. It is intentionally structured as an end-to-end platform rather than separate tutorials.
+**Production-style DevSecOps platform, locally validated. AWS deployment has not been executed.**
 
-## Contents
+Target delivery architecture below is implemented in source; its AWS/OIDC/Argo
+runtime path has not been executed.
 
-- [Architecture](#architecture)
-- [Portfolio Evidence](#portfolio-evidence)
-- [Tools Used](#tools-used)
-- [Platform Status](#platform-status)
-- [Repository Structure](#repository-structure)
-- [Quick Start](#quick-start)
-- [Local Application Run](#local-application-run)
-- [LocalStack Image Pipeline Test](#localstack-image-pipeline-test)
-- [Terraform and EKS](#terraform-and-eks)
-- [CI/CD](#cicd)
-- [GitOps with Argo CD](#gitops-with-argo-cd)
-- [Helm Deployment](#helm-deployment)
-- [Monitoring and Logging](#monitoring-and-logging)
-- [Security and DevSecOps](#security-and-devsecops)
-- [Validation Commands](#validation-commands)
-- [Troubleshooting](#troubleshooting)
-- [Cleanup](#cleanup)
-- [CV Bullets](#cv-bullets)
-
-## Portfolio Evidence
-
-Start with the [case study](docs/portfolio-case-study.md), [claim-to-evidence matrix](docs/evidence-matrix.md), [safe local checks](docs/portfolio-quickstart.md), and [runtime/publication backlog](docs/runtime-validation-backlog.md). They distinguish source code, real static tests, mock-based CI tests, historical pipeline results, and unverified runtime behavior. Do not use a green validation pipeline as evidence of AWS deployment or ECR/GitOps release.
-
-## Architecture
-
-The [case-study diagram](docs/portfolio-case-study.md#system-architecture) separates source configuration from unverified runtime paths. In the current GitLab YAML, normal branch/MR/`main` validation does not publish images. A protected-tag release requires successful gates and manual approval; the GitOps job proposes a Draft MR rather than directly updating protected `main`.
-
-The intended release principle is scan before publication, then propose reviewed GitOps value changes. Argo CD reconciliation and the protected release path still need runtime validation; ordinary validation pipelines do not push images or deploy workloads.
-
-## Tools Used
-
-AWS EKS, Amazon ECR, Terraform, IAM/OIDC, Docker, Spring Boot, Maven, Jenkins, GitLab CI, SonarQube, Trivy, Checkov, Helm, Kubernetes, Argo CD, Prometheus, Grafana, Alertmanager, Loki, Promtail, ServiceMonitor, PrometheusRule, HPA, PDB, RBAC, ConfigMaps, Secrets, and Ingress TLS placeholders.
-
-## Platform Status
-
-This repository contains source for an intended managed AWS EKS platform, not evidence of a deployed cluster. Its historical baseline, AWS-dependent areas, and known placeholders are documented in [docs/current-state.md](docs/current-state.md), with older results in [docs/baseline-validation.md](docs/baseline-validation.md).
-
-GitLab `main` validation reports SonarQube availability explicitly. When `SONAR_HOST_URL` or `SONAR_TOKEN` is configured, the mandatory Quality Gate runs and fails if the configuration is incomplete or the gate fails. With neither variable set, the pipeline reports **SonarQube not configured**; it does not claim a SonarQube pass. Protected-tag releases always require a successful SonarQube Quality Gate. GitLab release runtime and AWS EKS runtime remain unverified; see [Phase 10 release readiness](docs/phase10-release-readiness.md).
-
-The second platform track is a self-managed [on-prem HA Kubernetes lab](onprem/README.md). It is being added incrementally without replacing the EKS path. New on-prem logging will use Grafana Alloy; the existing EKS Promtail path remains supported during the documented [Promtail-to-Alloy migration](docs/promtail-to-alloy.md).
-
-## Repository Structure
-
-```text
-production-eks-devsecops-platform/
-  README.md
-  Makefile
-  .env.example
-  docker-compose.localstack.yml
-  docs/
-    architecture.md
-    ci-cd-flow.md
-    gitops-flow.md
-    monitoring.md
-    security.md
-  app/
-    Dockerfile
-    pom.xml
-    src/
-  ci/
-    Jenkinsfile
-    gitlab-ci.yml
-  terraform/
-    modules/
-      vpc/
-      eks/
-      ecr/
-      iam/
-    envs/
-      dev/
-      staging/
-      prod/
-  helm/
-    platform-app/
-  gitops/
-    argocd/
-    environments/
-      dev/
-      staging/
-      prod/
-  monitoring/
-    prometheus/
-    grafana/
-    alertmanager/
-    loki/
-    observability/
-    rbac/
-    secrets/
-  security/
-    trivy/
-    sonarqube/
-    checkov/
-  scripts/
-  onprem/
-    Vagrantfile
-    versions.env
-    config/
-    ansible/
-    scripts/
-    docs/
+```mermaid
+flowchart LR
+  Git[GitHub pull request] --> CI[Tests / IaC / Helm / security gates]
+  CI --> Artifact[Scanned image archive]
+  Artifact --> Release[Protected release + OIDC]
+  Release --> ECR[Amazon ECR]
+  Release --> PR[Draft GitOps promotion PR]
+  PR --> Review[Review and merge]
+  Review --> Argo[Argo CD]
+  Argo --> EKS[Target Amazon EKS]
+  EKS --> App[Java application]
+  App -. optional private JDBC .-> RDS[Target RDS PostgreSQL]
 ```
 
-## Quick Start
+## Validation Status
 
-Run a full local application smoke test:
+- Local container stack ✅
+- 36 Python tests ✅
+- 6 Java tests ✅
+- Fresh DB migration ✅
+- DB recovery without application restart ✅
+- Terraform / Helm / YAML / Prometheus validation ✅
+- k6 local benchmark ✅ — not production performance evidence
+- Local Kubernetes failure testing ✅ — one non-200 during SIGKILL recovery
+- Container vulnerability remediated and rescanned ✅
+- AWS runtime deployment ⏳ **Not executed**
+- Source/IaC security gate ❌ **Three unresolved AWS-0104 findings**
+
+Runtime evidence: 2026-11-02; Python/static/security follow-up: 2026-11-04.
+These are local results, not a successful hosted pipeline for this checkpoint.
+[Measured results and test conditions](docs/container-validation.md).
+
+A Java/PostgreSQL service and operational platform portfolio built around
+Terraform, Helm, GitOps, CI security gates and observable failure recovery.
+**AWS is intentionally deferred.** Current work is documentation, repository
+hygiene and portfolio finalization: no AWS profile setup, login, live plan,
+provisioning or cloud teardown is part of this phase.
+
+See the [portfolio assessment and interview explanation](docs/portfolio-assessment.md),
+[CV project entry](docs/cv-project-entry.md),
+[dated local evidence](docs/container-validation.md), and
+[local Git checkpoint](docs/git-checkpoint.md).
+
+## Evidence and scope
+
+### Implemented
+
+The following capabilities exist in source; their presence does not establish
+successful hosted CI, cloud deployment or live control enforcement.
+
+| Area | Implementation |
+|---|---|
+| Infrastructure | Reused VPC/EKS/IRSA/EBS CSI modules; shared platform composition; isolated dev/staging/prod state; independent shared ECR |
+| Networking | Public ALB subnets, private workers/DB, configurable NAT, private EKS endpoint; opt-in restricted public API; VPC CNI NetworkPolicy support |
+| Application | Java 17/Spring Boot 4, homepage/status, actuator, Prometheus histograms; optional authenticated work-item API with Flyway/PostgreSQL |
+| Delivery | Read-only GitHub PR CI; manually dispatched main-only release; SonarQube gate; Trivy source/image gates; OIDC ECR publish; Draft promotion PR |
+| Kubernetes | Helm, rolling updates, startup/readiness/liveness, HPA, PDB, no pod token mount, non-root/read-only filesystem, optional traffic isolation |
+| HTTPS/DNS | Configurable ALB ACM certificate/hostname; optional Terraform ACM/Route 53 root; ingress disabled until real inputs exist |
+| Secrets | Optional RDS-managed master secret and separate restricted application secret; exact-secret IRSA/ESO; no password values in Terraform |
+| Observability | Existing Prometheus/Grafana/Alertmanager/Loki; app rule source fixed; optional API-based Alloy collector for legacy Promtail migration |
+| Operations | k6, incident runbooks, controlled failure scenarios, backups/PITR, state recovery and cost model |
+
+Redis is intentionally deferred: this bounded demonstration API has no measured
+cache, session or shared rate-limit requirement. [Decisions and trade-offs](docs/architecture-decisions/README.md).
+
+### Locally validated
+
+- Full Docker Compose app/PostgreSQL/NGINX/Prometheus/Alertmanager/Grafana/Loki/Alloy
+  fixture, with published ports restricted to loopback.
+- Empty PostgreSQL database → successful Flyway migration; restricted DB role;
+  six Java HTTP/integration tests passed with none skipped.
+- DB outage → readiness/API 503 while liveness remained 200; return restored
+  the same 20 records **without restarting the application**.
+- Local kind experiments covered SIGKILL, bad readiness, bad image, bounded CPU
+  saturation/throttling and proxy 502/503 recovery. **One request did not return
+  HTTP 200 before SIGKILL recovery** (1 of 589 observed requests); zero downtime
+  is not claimed. HPA scaling, ALB and VPC CNI enforcement were not tested.
+- Prometheus scraping/histograms, Grafana provisioning, Loki ingestion through
+  Alloy, and a real alert received by Alertmanager. No external notification sent.
+- LocalStack/registry image build, push, tag check and pull; this is not Amazon ECR.
+- A CRITICAL container dependency finding was remediated, then the patched image
+  was rescanned successfully on 2026-11-02. Zero reported fixed HIGH/CRITICAL
+  vulnerabilities/secrets under that Trivy scope; `--ignore-unfixed` was used.
+- The dated k6 **local benchmark** below; temporary fixture cleanup was verified.
+
+[Sanitized runtime results](docs/validation/container-kind-results-2026-11-02.json)
+preserve metrics, image identity, scope, raw-output hashes and cleanup checks.
+The [earlier native-process checks](docs/production-validation.md) remain historical.
+
+### Statically validated
+
+- **36 Python contract/mutation tests**, including CI publication boundaries and
+  checks that the unapproved egress exception is not loaded by the normal gate.
+- **Terraform:** six deployable roots and the RDS module validated; one mocked
+  RDS provider test. No successful live AWS plan follows from these checks.
+- **Helm:** app dev/staging/prod and pinned monitoring/addon charts linted/rendered.
+- **YAML/JSON/workflows:** unique-key parsing and actionlint; 60 platform source
+  documents in the recorded full validation pass.
+- **Prometheus:** 33 custom rules checked; capacity and NetworkPolicy models and
+  negative cases checked. Model/syntax passes are not live networking evidence.
+- **Source security:** the unfiltered gate reports three CRITICAL AWS-0104
+  findings and remains blocked. It is not a clean security-gate pass.
+
+The full local/static record is dated 2026-11-02; Python and source-security
+checks were repeated on 2026-11-04. These dates are not hosted pipeline evidence.
+
+### Designed for AWS
+
+Terraform describes VPC/EKS/private workers, IAM/IRSA/EBS CSI, optional private
+RDS and secret integration, remote state, shared ECR/OIDC and optional DNS/ACM.
+GitHub release and Argo CD sources describe reviewed image promotion and GitOps
+reconciliation. Cost, state migration and recovery procedures are documented.
+
+
+
+[Architecture](docs/architecture.md), [decisions](docs/architecture-decisions/README.md),
+[CI/CD design](docs/ci-cd-flow.md) and [GitOps design](docs/gitops-flow.md).
+The original GitLab/Jenkins paths and independent [on-prem lab](onprem/README.md)
+remain separate compatibility paths; their existence is not new runtime evidence.
+
+### Not yet validated on AWS
+
+No AWS infrastructure deployment, successful EKS deployment, AWS runtime/load
+benchmark or AWS zero-downtime validation has been executed. Hosted OIDC release,
+real ECR publication, Argo reconciliation, ALB/ACM/DNS, ESO synchronization,
+VPC CNI traffic enforcement, HPA scaling, RDS restore/failover/rotation and regional
+DR are unverified. SonarQube/Jenkins live execution is also unverified here.
+
+Live AWS deployment stays deferred until a dedicated identity/profile exists,
+least-privilege permissions (including cleanup) are verified, broad HTTPS egress
+is remediated, and an ephemeral lab configuration is approved. A future run must
+also meet the owner's $20 hard budget and receive separate authorization.
+The [previous pre-deployment review](docs/aws-predeployment-review.md) is historical
+analysis, not an active instruction to configure credentials or deploy anything.
+
+## Repository map
+
+```text
+.github/workflows/          GitHub CI and protected release
+app/                       Java service, migrations and HTTP/PostgreSQL tests
+terraform/modules/         VPC, EKS, ECR, IAM, EBS CSI, platform, RDS, DNS
+terraform/envs/             Thin dev/staging/prod roots with state-address moves
+terraform/shared/          Account-level ECR/OIDC and optional DNS
+terraform/bootstrap/state/ Versioned, KMS-encrypted remote-state bucket
+helm/platform-app/         Workload chart; opt-in DB/ESO/ALB/NetworkPolicy
+gitops/environments/       Canonical environment image/config values
+gitops/argocd/             Argo Applications; opt-in addon examples
+monitoring/                Prometheus rules, dashboards, Loki and Alloy
+ci/                        Preserved GitLab and Jenkins alternatives
+load-tests/                k6 arrival-rate workload
+scripts/                   Strict acceptance gate, promotion and database helpers
+tests/                     Boundary, mutation and scanner-gate tests
+docs/                      Audit, architecture, deployment, operations and evidence
+onprem/                    Separate Vagrant/Ansible Kubernetes lab
+```
+
+## Run locally without AWS
+
+Prerequisites: JDK 17+ **including javac**, Maven 3.9+, and optionally Docker.
+
+```bash
+mvn -B -f app/pom.xml clean verify checkstyle:check
+java -jar app/target/platform-app.jar --server.port=18080
+# In another terminal:
+curl -f http://127.0.0.1:18080/api/status
+curl -f http://127.0.0.1:18080/actuator/health/readiness
+```
+
+The original Docker/LocalStack flows remain available:
 
 ```bash
 make docker-web APP_PORT=18080
-```
-
-Open:
-
-```text
-http://127.0.0.1:18080
-```
-
-Stop the container when finished:
-
-```bash
-make docker-stop APP_PORT=18080
-```
-
-Run the AWS-free image pipeline smoke test:
-
-```bash
 make localstack-ecr-smoke
-```
-
-Run portable validation:
-
-```bash
-./scripts/validate.sh
-```
-
-## Local Application Run
-
-The Spring Boot demo application exposes a browser homepage, an API status endpoint, and actuator health endpoints.
-
-```bash
-make docker-run APP_PORT=18080
-make docker-smoke APP_PORT=18080
-```
-
-Expected smoke endpoints:
-
-```text
-http://127.0.0.1:18080/
-http://127.0.0.1:18080/api/status
-http://127.0.0.1:18080/actuator/health/readiness
-http://127.0.0.1:18080/actuator/health/liveness
-```
-
-Do not run `make docker-stop` before opening the browser. A foreground `docker run` keeps the terminal attached to logs, so the Makefile uses detached containers for local testing.
-
-## LocalStack Image Pipeline Test
-
-Before using real AWS ECR, test the image build/push/pull mechanics locally:
-
-```bash
-make localstack-ecr-smoke
-```
-
-This starts:
-
-- LocalStack on `http://localhost.localstack.cloud:4566`
-- A local Docker registry on `localhost:5000`
-
-The smoke test builds the Spring Boot image, pushes it to the local registry, verifies the tag, and pulls it back. It exercises a local image lifecycle without real AWS credentials; it does not validate the GitLab image scan or ECR push jobs.
-
-LocalStack Community does not expose the full ECR API. If you have a LocalStack token with ECR support, API mode is wired:
-
-```bash
-export LOCALSTACK_AUTH_TOKEN="<localstack-token>"
-make localstack-ecr-api-smoke
-```
-
-Stop LocalStack and the local registry:
-
-```bash
 make localstack-down
 ```
 
-GitLab also includes a manual `localstack-image-pipeline` job that runs the same AWS-free image flow with Docker-in-Docker, LocalStack, and an internal registry service.
+LocalStack registry mode tests image build/push/pull mechanics; it does not prove
+AWS ECR, IAM, scanning, EKS or GitOps reconciliation.
 
-## Terraform and EKS
-
-Terraform provisions environment-specific AWS infrastructure:
-
-- VPC and subnets
-- EKS cluster
-- Managed node groups
-- IAM/OIDC integration
-- ECR repository
-- Environment-specific variables for `dev`, `staging`, and `prod`
-- Remote state placeholders through `backend.tf.example`
-
-Prepare an environment:
+To exercise real persistence locally:
 
 ```bash
-cp terraform/envs/dev/backend.tf.example terraform/envs/dev/backend.tf
-cp terraform/envs/dev/terraform.tfvars.example terraform/envs/dev/terraform.tfvars
+export LOCAL_DB_PASSWORD="$(openssl rand -hex 24)"
+export APP_API_TOKEN="$(openssl rand -hex 32)"
+docker compose -f docker-compose.postgres.yml up -d --wait
+export SPRING_PROFILES_ACTIVE=postgres
+export DB_URL='jdbc:postgresql://127.0.0.1:15432/platform?currentSchema=platform&sslmode=disable'
+export DB_USERNAME=platform_app DB_PASSWORD="$LOCAL_DB_PASSWORD"
+java -jar app/target/platform-app.jar --server.port=18081
 ```
 
-Validate Terraform formatting and configuration without remote state:
+In another terminal with the same API token:
 
 ```bash
-terraform -chdir=terraform/envs/dev init -backend=false
-terraform -chdir=terraform/envs/dev fmt
-terraform -chdir=terraform/envs/dev validate
+curl -f http://127.0.0.1:18081/api/work-items \
+  -H "Authorization: Bearer $APP_API_TOKEN" \
+  -H 'Content-Type: application/json' -d '{"title":"Restore drill"}'
+curl -f http://127.0.0.1:18081/api/work-items \
+  -H "Authorization: Bearer $APP_API_TOKEN"
 ```
 
-Run a plan only after AWS credentials are configured, because Terraform must read AWS provider data and remote account state:
+Use `docker compose -f docker-compose.postgres.yml down` to stop the local DB.
+Its volume persists until explicitly removed. The local image creates a DB
+administrator; [AWS bootstrap](docs/deployment.md#database-and-secrets) creates a
+separate restricted role instead.
+
+## Local benchmark — 2026-11-02
+
+**Local benchmark — not production performance evidence.**
+
+Observed: 2,380 requests in a 55-second
+run; **43.27 requests/s average**, aggregate HTTP duration **p95 11.74 ms**,
+zero HTTP/payload errors and zero dropped iterations. The workload mixed
+`/api/status` with authenticated `/api/work-items?limit=20` every fifth per-VU
+iteration. Per-endpoint counts/latencies were not exported; the aggregate is
+not a DB-only latency result or an exactly measured 80/20 split.
+
+Conditions: k6 2.3.0 on the same laptop over loopback HTTP → NGINX → one
+Spring Boot/Java 17 app → PostgreSQL 17 with 20 seeded rows; 10s ramp, 40s hold,
+5s cooldown and configured peak 50 iterations/s; 5 preallocated VUs (at most 1
+active VU observed). The full Compose monitoring/logging fixture was present.
+App memory limit was 512 MiB, DB 256 MiB; no Compose app CPU quota was set.
+
+The original pass observed 12 logical CPUs and approximately 8 GB available to
+Docker Desktop/WSL2. Follow-up host inventory on **2026-11-04** identified an Intel
+Core i5-10500H (6 cores/12 threads), Ubuntu 26.04 x86_64 on WSL2, and 7.64 GiB
+WSL-visible memory. That detailed inventory was collected after a restart, not
+captured in the original k6 artifact. This shared laptop run was not an isolated
+capacity/soak test. The separate SIGKILL experiment observed one non-200 request;
+zero benchmark errors do not imply zero downtime during faults.
+
+See [results and raw-evidence hashes](docs/container-validation.md) and
+[reproduction](validation/README.md). AWS execution is intentionally deferred.
+
+## Validate the project
+
+Install Terraform 1.15.3, Helm 3.16.2, kubectl, Python 3.12+, Maven and JDK 17.
+The checksum lock installs Linux amd64 actionlint, promtool, k6 and Trivy:
 
 ```bash
-terraform -chdir=terraform/envs/dev plan
+python3 -m venv /tmp/platform-validation-venv
+. /tmp/platform-validation-venv/bin/activate
+python -m pip install -r requirements-validation.txt
+./scripts/install-ci-tools.sh /tmp/platform-bin
+export PATH="/tmp/platform-bin:$PATH"
+make validate-platform
 ```
 
-Apply only after confirming AWS cost and IAM permissions:
+This strict gate fails on missing tools, parses YAML/JSON, validates all six
+Terraform roots with isolated backend-free data directories, renders all
+workload/monitoring environments and Alloy, checks rule syntax, tests capacity
+and traffic contracts, runs Python negative tests, the on-prem static check and
+Maven. It never applies Terraform or contacts a cluster. The original
+`./scripts/validate.sh` remains a convenience runner with explicit skips.
+
+For PostgreSQL HTTP/Flyway tests against the **throwaway local DB only**, set:
 
 ```bash
-terraform -chdir=terraform/envs/dev apply
-aws eks update-kubeconfig --region us-east-1 --name platform-dev-eks
+export PG_TEST_URL="$DB_URL" PG_TEST_USERNAME="$DB_USERNAME" PG_TEST_PASSWORD="$DB_PASSWORD"
+mvn -B -f app/pom.xml verify
 ```
 
-Repeat with `staging` and `prod` when ready. Production defaults may create AWS costs through EKS, NAT gateways, load balancers, EBS volumes, and ECR storage.
-
-## CI/CD
-
-### Pipeline Flow
-
-1. Developer pushes code to Git.
-2. Jenkins or GitLab CI checks out the repository.
-3. Maven static checks, tests, and package stages run.
-4. SonarQube quality gate runs when configured.
-5. Trivy scans the repository filesystem.
-6. Docker builds an immutable image tag.
-7. Trivy scans the image.
-8. CI pushes the image to ECR when AWS variables are configured.
-9. Helm lint and template validation run.
-10. CI updates GitOps values for the selected environment.
-11. Argo CD reconciles the cluster from Git.
-
-### GitLab CI
-
-The root `.gitlab-ci.yml` includes `ci/gitlab-ci.yml`.
-
-Configure these variables for real AWS/ECR promotion:
-
-```text
-AWS_ACCOUNT_ID
-AWS_ACCESS_KEY_ID
-AWS_SECRET_ACCESS_KEY
-AWS_REGION
-ECR_REPOSITORY
-SONAR_HOST_URL
-SONAR_TOKEN
-GITLAB_TOKEN
-```
-
-If AWS variables are absent, AWS-dependent jobs are skipped while local validation jobs can still pass. This keeps the project useful as a portfolio repo before cloud credentials are configured.
-
-Useful GitLab jobs:
-
-- `monitoring-rules-validate`: validates PrometheusRule CRD syntax through the project helper.
-- `docker-build`, `trivy-image`, and `docker-push`: build, scan, and then push the image when the `main` branch and required AWS variables are present.
-- `localstack-image-pipeline`: manual AWS-free image build/push/pull test.
-- `helm-validate`: validates the app chart.
-- `monitoring-helm-validate`: renders Prometheus and Loki chart values.
-- `gitops-update`: manual GitOps promotion on `main`.
-
-### Jenkins
-
-Create these Jenkins credentials or replace the IDs in `ci/Jenkinsfile`:
-
-- `aws-jenkins-credentials`: AWS access key with ECR push and optional Terraform permissions.
-- `gitops-repo-token`: username/password or token that can push to the GitOps repository.
-- `sonarqube`: SonarQube server configuration in Jenkins global settings.
-
-Required Jenkins tools/plugins:
-
-- JDK 17 named `jdk17`
-- Maven named `maven3`
-- Docker Pipeline
-- SonarQube Scanner
-- Pipeline AWS Steps or AWS Credentials Binding
-- Credentials Binding
-
-Run with `TARGET_ENV=dev` first. Use manual promotion for `staging` and `prod`.
-
-## GitOps with Argo CD
-
-Install Argo CD:
-
-```bash
-kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-helm repo add argo https://argoproj.github.io/argo-helm
-helm upgrade --install argocd argo/argo-cd --namespace argocd --wait
-```
-
-Validate the Git repository URL before applying applications:
-
-```bash
-git ls-remote https://gitlab.com/defo14/production-eks-devsecops-platform.git HEAD
-```
-
-For public repositories, apply the environment apps:
-
-```bash
-kubectl apply -f gitops/argocd/app-dev.yaml
-kubectl apply -f gitops/argocd/app-staging.yaml
-kubectl apply -f gitops/argocd/app-prod.yaml
-```
-
-Optional monitoring GitOps applications are also included:
-
-```bash
-kubectl apply -f gitops/argocd/monitoring-dev.yaml
-kubectl apply -f gitops/argocd/monitoring-staging.yaml
-kubectl apply -f gitops/argocd/monitoring-prod.yaml
-```
-
-For private repositories, add credentials to Argo CD first:
-
-```bash
-kubectl -n argocd create secret generic repo-production-platform \
-  --from-literal=type=git \
-  --from-literal=url=https://gitlab.com/defo14/production-eks-devsecops-platform.git \
-  --from-literal=username=<gitlab-username> \
-  --from-literal=password=<gitlab-token> \
-  --dry-run=client -o yaml | kubectl label -f - argocd.argoproj.io/secret-type=repository --local -o yaml | kubectl apply -f -
-```
-
-For Minikube or local Kubernetes validation, apply the local override app:
-
-```bash
-kubectl apply -f gitops/argocd/app-dev-local.yaml
-kubectl get application platform-app-dev -n argocd
-```
-
-The local app keeps `platform-app:local`, disables ALB ingress, disables autoscaling, and uses one replica.
-
-## Helm Deployment
-
-Direct Helm deployment is useful for local validation and non-production checks:
-
-```bash
-helm lint helm/platform-app -f gitops/environments/dev/app-values.yaml
-helm template platform-app-dev helm/platform-app \
-  -f gitops/environments/dev/app-values.yaml \
-  --namespace platform-dev
-```
-
-Install to Minikube with the locally built image:
-
-```bash
-make docker-build
-minikube image load platform-app:local
-
-kubectl create namespace platform-dev --dry-run=client -o yaml | kubectl apply -f -
-kubectl label namespace platform-dev platform.example.com/environment=dev --overwrite
-
-helm upgrade --install platform-app helm/platform-app \
-  --namespace platform-dev \
-  --values gitops/environments/dev/app-values.yaml \
-  --set namespace.create=false \
-  --set image.repository=platform-app \
-  --set image.tag=local \
-  --set image.pullPolicy=IfNotPresent \
-  --set ingress.enabled=false \
-  --set autoscaling.enabled=false \
-  --set replicaCount=1 \
-  --timeout 300s \
-  --wait
-```
-
-Open the service locally:
-
-```bash
-kubectl port-forward -n platform-dev svc/platform-app 18081:80
-```
-
-Then open:
-
-```text
-http://127.0.0.1:18081
-```
-
-## Kubernetes Production Controls
-
-The Helm chart includes:
-
-- Namespace separation for `dev`, `staging`, and `prod`
-- Readiness and liveness probes using Spring Boot Actuator
-- Resource requests and limits
-- HPA on CPU and memory
-- PodDisruptionBudget
-- ServiceAccount and scoped RBAC
-- ConfigMap and Secret templates with placeholders
-- Ingress with TLS and ACM certificate placeholders
-- RollingUpdate strategy
-- Non-root pod and container security contexts
-- Immutable tag workflow with controlled image pull policy
-- ServiceMonitor support for Prometheus scraping
-
-## Monitoring and Logging
-
-The monitoring stack is based on kube-prometheus-stack plus optional Loki/Promtail.
-
-### What Was Improved
-
-The monitoring integration strengthened the original platform with:
-
-- Hardened namespace, RBAC, NetworkPolicies, and quotas
-- Production-style Prometheus values with retention, resources, and HA-ready settings
-- Expanded alert rules for app, pod, node, storage, and observability health
-- Loki/Promtail values with retention and Kubernetes metadata enrichment
-- Monitoring-of-monitoring resources for Prometheus, Alertmanager, Grafana, Loki, and Promtail
-- CI validation for YAML, PrometheusRule manifests, and monitoring Helm rendering
-
-### Monitoring Artifacts
-
-```text
-monitoring/
-  rbac/00-rbac-prometheus.yaml
-  secrets/README.md
-  prometheus/kube-prometheus-stack-values.yaml
-  prometheus/values-local.yaml
-  prometheus/values-dev.yaml
-  prometheus/values-staging.yaml
-  prometheus/values-prod.yaml
-  prometheus/rules-platform-app.yaml
-  loki/loki-stack-values.yaml
-  loki/values-dev.yaml
-  loki/values-staging.yaml
-  loki/values-prod.yaml
-  observability/01-observability-stack-monitoring.yaml
-  grafana/platform-app-dashboard.json
-  grafana/kustomization.yaml
-  grafana/README.md
-```
-
-### Prerequisites
-
-```bash
-helm version --short
-kubectl config current-context
-kubectl cluster-info
-```
-
-If `kubectl cluster-info` shows `connection refused` to `127.0.0.1:<port>`, your Kubernetes context is stopped or stale. Start Minikube or switch to a reachable EKS cluster.
-
-For Minikube:
-
-```bash
-minikube start
-kubectl config use-context minikube
-kubectl cluster-info
-```
-
-For EKS:
-
-```bash
-aws eks update-kubeconfig --region us-east-1 --name platform-prod-eks
-kubectl cluster-info
-```
-
-Do not use `--validate=false` as a workaround for an unreachable cluster. `kubectl apply` still needs a live API server.
-
-### Deploy Monitoring Foundation
-
-```bash
-kubectl apply -f monitoring/rbac/00-rbac-prometheus.yaml
-kubectl apply -k monitoring/grafana
-```
-
-Before installing the monitoring Helm release, create `grafana-admin-credentials` from a password file outside this repository as described in [monitoring/secrets/README.md](monitoring/secrets/README.md). The current deployment files no longer supply a Grafana administrator password; review and rotate any value that may have been used from Git history.
-
-Verify:
-
-```bash
-kubectl get namespace monitoring -o yaml | grep pod-security || true
-kubectl get secret grafana-admin-credentials -n monitoring
-kubectl get resourcequota -n monitoring
-kubectl get networkpolicy -n monitoring
-```
-
-### Install Helm Repositories
-
-```bash
-helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-helm repo add grafana https://grafana.github.io/helm-charts
-helm repo update
-helm repo list | grep -E "prometheus|grafana"
-```
-
-### Deploy Prometheus Stack
-
-For local Minikube/workstation validation:
-
-```bash
-export HELM_TIMEOUT=600s
-
-helm upgrade --install kube-prometheus-stack \
-  prometheus-community/kube-prometheus-stack \
-  --namespace monitoring \
-  --create-namespace \
-  --values monitoring/prometheus/kube-prometheus-stack-values.yaml \
-  --values monitoring/prometheus/values-local.yaml \
-  --timeout ${HELM_TIMEOUT} \
-  --wait
-```
-
-For EKS:
-
-```bash
-export ENVIRONMENT=prod
-export HELM_TIMEOUT=600s
-
-helm upgrade --install kube-prometheus-stack \
-  prometheus-community/kube-prometheus-stack \
-  --namespace monitoring \
-  --create-namespace \
-  --values monitoring/prometheus/kube-prometheus-stack-values.yaml \
-  --values monitoring/prometheus/values-${ENVIRONMENT}.yaml \
-  --timeout ${HELM_TIMEOUT} \
-  --wait
-```
-
-Use `values-local.yaml` for Minikube because the EKS values expect AWS storage classes such as `gp3`. Local values also disable node-exporter because Minikube Pod Security can block its host namespace and hostPath requirements. Keep node-exporter enabled in EKS environments.
-
-If a previous Helm install was interrupted and the release is `failed`, rerun the same `helm upgrade --install` command and let `--wait` finish.
-
-Verify:
-
-```bash
-helm status kube-prometheus-stack -n monitoring
-kubectl rollout status statefulset/prometheus-kube-prometheus-stack-prometheus -n monitoring --timeout=5m
-kubectl rollout status deployment/kube-prometheus-stack-grafana -n monitoring --timeout=5m
-kubectl rollout status statefulset/alertmanager-kube-prometheus-stack-alertmanager -n monitoring --timeout=5m
-```
-
-### Apply Alert Rules and ServiceMonitors
-
-```bash
-kubectl apply -f monitoring/prometheus/rules-platform-app.yaml
-kubectl apply -f monitoring/observability/01-observability-stack-monitoring.yaml
-
-kubectl get prometheusrules -n monitoring
-kubectl get servicemonitor -n monitoring
-```
-
-Validate PrometheusRule manifests locally:
-
-```bash
-./scripts/check-prometheus-rules.py \
-  monitoring/prometheus/rules-platform-app.yaml \
-  monitoring/observability/01-observability-stack-monitoring.yaml
-```
-
-The rules cover:
-
-- Pod crash looping
-- High CPU and memory
-- HTTP 5xx errors
-- Deployment replica mismatch
-- Application endpoint down
-- Node health
-- PVC capacity
-- Prometheus, Alertmanager, Grafana, Loki, and Promtail health
-
-### Deploy Loki and Promtail
-
-For local Minikube/workstation validation:
-
-```bash
-export HELM_TIMEOUT=600s
-
-helm upgrade --install loki-stack \
-  grafana/loki-stack \
-  --namespace monitoring \
-  --values monitoring/loki/loki-stack-values.yaml \
-  --values monitoring/loki/values-dev.yaml \
-  --set loki.persistence.storageClassName=standard \
-  --timeout ${HELM_TIMEOUT} \
-  --wait
-```
-
-For EKS:
-
-```bash
-export ENVIRONMENT=prod
-export HELM_TIMEOUT=600s
-
-helm upgrade --install loki-stack \
-  grafana/loki-stack \
-  --namespace monitoring \
-  --values monitoring/loki/loki-stack-values.yaml \
-  --values monitoring/loki/values-${ENVIRONMENT}.yaml \
-  --timeout ${HELM_TIMEOUT} \
-  --wait
-```
-
-Verify:
-
-```bash
-kubectl rollout status statefulset/loki-stack -n monitoring --timeout=5m
-kubectl rollout status daemonset/loki-stack-promtail -n monitoring --timeout=5m
-kubectl logs -n monitoring -l app.kubernetes.io/name=promtail --tail=20
-```
-
-### Access Dashboards
-
-Grafana:
-
-```bash
-kubectl port-forward -n monitoring svc/kube-prometheus-stack-grafana 3000:80
-```
-
-Sign in with the credentials supplied when the Secret was created. Do not print the administrator password in shell output or CI logs.
-
-Open:
-
-```text
-http://localhost:3000
-```
-
-Prometheus:
-
-```bash
-kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090
-```
-
-Open:
-
-```text
-http://localhost:9090/targets
-```
-
-Alertmanager:
-
-```bash
-kubectl port-forward -n monitoring svc/alertmanager-operated 9093:9093
-```
-
-Open:
-
-```text
-http://localhost:9093
-```
-
-The application dashboard is provisioned from `monitoring/grafana/platform-app-dashboard.json` by a labeled ConfigMap generated through Kustomize. Grafana's sidecar discovers it automatically:
-
-```bash
-kubectl apply -k monitoring/grafana
-kubectl get configmap platform-app-grafana-dashboard -n monitoring
-```
-
-See [monitoring/grafana/README.md](monitoring/grafana/README.md) for validation and rollback.
-
-### Monitoring Success Criteria
-
-The monitoring stack is ready when:
-
-- Monitoring namespace, RBAC, quotas, and NetworkPolicies exist
-- Prometheus, Alertmanager, and Grafana pods are Ready
-- PrometheusRules load without syntax errors
-- ServiceMonitors exist for app and observability components
-- Prometheus targets show active scrape targets
-- Loki receives logs from Promtail
-- Grafana dashboards show application and cluster data
-- GitLab monitoring validation jobs pass
-
-### Storage and Cost Notes
-
-Typical production storage profile:
-
-| Component | Size | Type |
-| --- | ---: | --- |
-| Prometheus TSDB | 50Gi | EBS gp3 |
-| Loki chunks | 50Gi | EBS gp3 |
-| Grafana DB | 10Gi | EBS gp3 |
-
-Costs vary by region and retention settings. For production cost reduction, consider S3-backed Loki storage and right-sized Prometheus retention.
-
-## Security and DevSecOps
-
-### Scanning
-
-Filesystem scan:
-
-```bash
-trivy fs --config security/trivy/trivy.yaml .
-```
-
-Image scan:
-
-```bash
-trivy image --severity HIGH,CRITICAL --ignore-unfixed \
-  123456789012.dkr.ecr.us-east-1.amazonaws.com/platform-app:dev-1-a1b2c3d4
-```
-
-Terraform and Kubernetes IaC scan:
-
-```bash
-checkov --config-file security/checkov/checkov.yaml
-```
-
-SonarQube properties are in `security/sonarqube/sonar-project.properties`. Jenkins and GitLab can run Maven Sonar analysis when Sonar variables are configured.
-
-### Secret Management
-
-No real secrets are committed. For production, replace placeholder Helm Secret templates with one of:
-
-- AWS Secrets Manager plus External Secrets Operator
-- Sealed Secrets
-- Argo CD Vault Plugin
-- EKS Pod Identity or IRSA for app-to-AWS access
-
-Store CI secrets in Jenkins credentials or GitLab protected variables.
-
-### Image Tagging
-
-CI uses immutable tags:
-
-```text
-<environment>-<build-number>-<git-short-sha>
-```
-
-Examples:
-
-- `dev-42-a1b2c3d4`
-- `staging-43-a1b2c3d4`
-- `prod-44-a1b2c3d4`
-
-ECR lifecycle rules remove untagged images and retain release-style tags.
-
-## Environment Promotion
-
-- `dev`: automatic or low-friction GitOps values update from CI.
-- `staging`: manual approval, then GitOps values update.
-- `prod`: manual approval, GitOps values update, then Argo CD reconciliation.
-
-Promotion is a Git commit to `gitops/environments/<env>/app-values.yaml`, giving audit history and rollback through `git revert`.
-
-## Validation Commands
-
-Run all portable checks:
-
-```bash
-./scripts/validate-phase0.sh
-./scripts/validate.sh
-```
-
-Run key checks individually:
-
-```bash
-terraform fmt -recursive terraform
-terraform -chdir=terraform/envs/dev init -backend=false
-terraform -chdir=terraform/envs/dev validate
-
-helm lint helm/platform-app -f gitops/environments/dev/app-values.yaml
-helm template platform-app-dev helm/platform-app \
-  -f gitops/environments/dev/app-values.yaml \
-  --namespace platform-dev
-
-./scripts/check-prometheus-rules.py \
-  monitoring/prometheus/rules-platform-app.yaml \
-  monitoring/observability/01-observability-stack-monitoring.yaml
-
-trivy fs --config security/trivy/trivy.yaml .
-```
-
-`kubectl --dry-run=client` may still perform API discovery with recent kubectl versions, so run Kubernetes dry-runs only when your kubeconfig points to a reachable cluster.
-
-## Troubleshooting
-
-### GitLab `No module named yaml`
-
-Use `python -m pip install --no-cache-dir PyYAML` in Python-based jobs. Alpine `py3-yaml` may install for the system Python while the `python:3.12-alpine` image uses `/usr/local` Python.
-
-### GitLab AWS CLI `pyexpat` Error
-
-If `docker:27.3.1` fails with an XML symbol error, update `libexpat` before installing `aws-cli`:
-
-```bash
-apk update
-apk upgrade --no-cache libexpat
-apk add --no-cache aws-cli
-```
-
-### Argo CD `Repository not found`
-
-Validate the repo:
-
-```bash
-git ls-remote https://gitlab.com/defo14/production-eks-devsecops-platform.git HEAD
-```
-
-If the repository is private, add Argo CD repository credentials before applying applications.
-
-### Kubernetes API `connection refused`
-
-Check your context:
-
-```bash
-kubectl config current-context
-kubectl cluster-info
-```
-
-Start Minikube or refresh EKS kubeconfig:
-
-```bash
-minikube start
-# or
-aws eks update-kubeconfig --region us-east-1 --name platform-prod-eks
-```
-
-### Helm Install Was Interrupted
-
-Check release state:
-
-```bash
-helm status kube-prometheus-stack -n monitoring
-```
-
-Rerun the same `helm upgrade --install` command and let `--wait` finish.
-
-### Prometheus Not Scraping Targets
-
-```bash
-kubectl get servicemonitor -n monitoring
-kubectl get endpoints -A | grep platform-app
-kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090
-```
-
-Then check:
-
-```text
-http://localhost:9090/targets
-```
-
-### Promtail Not Collecting Logs
-
-```bash
-kubectl get daemonset -n monitoring
-kubectl logs -n monitoring -l app.kubernetes.io/name=promtail --tail=50
-kubectl port-forward -n monitoring svc/loki 3100:3100
-```
-
-### Alerts Not Firing
-
-```bash
-kubectl get prometheusrules -n monitoring
-kubectl describe prometheusrule platform-app-rules -n monitoring
-```
-
-Test PromQL expressions in:
-
-```text
-http://localhost:9090/graph
-```
-
-### Useful Operational Commands
-
-```bash
-kubectl get pods -n monitoring
-kubectl get pvc -n monitoring
-kubectl get events -n monitoring --sort-by='.lastTimestamp'
-kubectl top pod -n monitoring
-kubectl logs -n monitoring <pod-name> --tail=50
-```
-
-## Cleanup
-
-Stop local Docker resources:
-
-```bash
-make docker-stop APP_PORT=18080
-make localstack-down
-```
-
-Destroy a Terraform test environment only when you intentionally want to remove AWS resources:
-
-```bash
-CONFIRM_DESTROY=true ./scripts/cleanup.sh dev
-```
-
-Also check for leftover AWS load balancers, EBS volumes, ECR images, Route53 records, and NAT gateways if resources were created outside Terraform.
-
-## Screenshots
-
-Recommended portfolio screenshots:
-
-- GitLab or Jenkins successful pipeline
-- SonarQube quality gate
-- Trivy scan result
-- LocalStack image pipeline job
-- Argo CD app health
-- Grafana dashboard
-- Prometheus targets
-- EKS workloads and ALB endpoint
-
-Place screenshots in:
-
-```text
-docs/screenshots/
-```
-
-## CV Bullets
-
-Use the three [evidence-based CV bullets](docs/portfolio-case-study.md#evidence-based-cv-bullets), not a claim of deployed AWS EKS or a completed release. They distinguish locally validated Terraform, tested CI gate definitions, and Prometheus rule syntax from unverified AWS, Jenkins, SonarQube and GitOps runtime.
+Without `PG_TEST_URL`, the three database tests are reported **skipped**. GitHub
+CI always supplies its own PostgreSQL 17 service. [All checks and limitations](docs/production-validation.md).
+
+## Security, limitations and sharing
+
+The app uses a shared demo API token rather than customer identity/tenant roles.
+Network isolation is optional and requires a tested enforcing CNI. Legacy
+monitoring/Loki versions and public mutable base images need further maintenance.
+This is an operational portfolio foundation, not a production assurance claim.
+
+**Unresolved:** AWS-0104 in dev/staging/prod points to the same worker SG rule,
+`0.0.0.0/0` TCP/443. The normal scanner does not use the proposed exception and
+continues to block image publication/release. Deferring AWS does not close or
+suppress those findings. **AWS deployment pending because unrestricted worker
+HTTPS egress has not yet been replaced with validated restricted/private egress
+paths.** [Finding traces and remediation](docs/aws-predeployment-review.md#4-aws-0104-all-three-findings-traced).
+
+The latest checkpoint scan found no generic secret findings or known old-value
+occurrences in 341 source candidates. Earlier finalization scans and their exact
+counts remain recorded in the dated audits. This does
+not certify Git history, ignored local credentials, screenshots or PDFs. An old
+Grafana Secret manifest is still reachable in Git history; credential use/reuse
+and rotation remain unverified. Treat the credential as compromised, even when
+its use is unknown. No value
+was published during this review. A private exact-match check found two
+historical copies; rotation remains unverified and history has not been rewritten.
+[Security handoff](docs/security-publication-handoff.md), [security review](docs/security.md)
+and [finalization audit](docs/portfolio-assessment.md#repository-hygiene).
+
+Only sanitized result records belong in Git. Keep credentials, kubeconfig, state,
+plans, raw reports, JARs, tool binaries and fixture data ignored. Historical
+[screenshots](screenshots/README.md) retain their original scope and are not AWS
+proof. Review them manually for sensitive content before sharing.
+
+## Operational references
+
+[Local validation harness](validation/README.md) · [Monitoring](docs/monitoring.md) ·
+[Failure scenarios](docs/failure-scenarios.md) · [Runbooks](docs/runbooks.md) ·
+[Cost awareness](COST.md) · [Disaster-recovery design](docs/disaster-recovery.md).
+
+Cloud deployment/recovery documents are future design references. AWS restore,
+production rollback, achieved RPO/RTO and cost savings are not claimed.
