@@ -20,7 +20,7 @@ serviceAccount:
   name: ""
 
 rbac:
-  create: true
+  create: false
 
 podAnnotations:
   prometheus.io/scrape: "true"
@@ -55,7 +55,7 @@ config:
   externalApiUrl: https://api.example.com
 
 secret:
-  create: true
+  create: false
   name: ""
   demoSecret: replace-with-external-secrets-or-sealed-secrets
 
@@ -103,7 +103,9 @@ pdb:
   minAvailable: 1
 
 ingress:
-  enabled: true
+  enabled: false
+  certificateArn: ""
+  hostname: ""
   className: alb
   annotations:
     alb.ingress.kubernetes.io/scheme: internet-facing
@@ -111,7 +113,6 @@ ingress:
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
     alb.ingress.kubernetes.io/ssl-redirect: "443"
     alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
-    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-1:123456789012:certificate/replace-me
   hosts:
     - host: app.dev.example.com
       paths:
@@ -133,3 +134,31 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
+
+# Opt-in persistent work-item workload. Initialize the restricted DB user first.
+database:
+  enabled: false
+  url: ""
+  credentialsSecret: platform-database
+  apiTokenSecret: platform-api-token
+  poolSize: 5
+  externalSecret:
+    enabled: false
+    region: ""
+    secretArn: ""
+    roleArn: ""
+
+networkPolicy:
+  enabled: false
+  # Actual ALB subnet CIDRs; ALB does not originate from controller pods.
+  ingressCidrs: []
+  databaseCidrs: []
+  allowNginx: false
+
+topologySpreadConstraints: []
+startupProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: http
+  periodSeconds: 5
+  failureThreshold: 36

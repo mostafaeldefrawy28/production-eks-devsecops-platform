@@ -1,0 +1,13 @@
+# Merge into YOUR reviewed environment values after provisioning/bootstrap.
+database:
+  enabled: true
+  url: REPLACE_WITH_TERRAFORM_DATABASE_JDBC_URL
+  externalSecret:
+    enabled: true
+    region: REPLACE_WITH_REGION
+    secretArn: REPLACE_WITH_APPLICATION_SECRET_ARN
+    roleArn: REPLACE_WITH_SECRETS_ROLE_ARN
+networkPolicy:
+  enabled: true
+  ingressCidrs: [] # Actual ALB subnet CIDRs when ingress is enabled
+  databaseCidrs: [] # All DB subnet CIDRs, including failover AZs

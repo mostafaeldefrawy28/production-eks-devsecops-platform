@@ -17,7 +17,7 @@ config:
   externalApiUrl: https://api.staging.example.com
 
 secret:
-  create: true
+  create: false
   demoSecret: replace-with-external-secrets-or-sealed-secrets
 
 ingress:

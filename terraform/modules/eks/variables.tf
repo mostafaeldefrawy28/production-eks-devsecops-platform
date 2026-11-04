@@ -51,3 +51,18 @@ variable "tags" {
   default     = {}
 }
 
+
+variable "cluster_endpoint_public_access_cidrs" {
+  description = "Explicit operator CIDRs for optional public API access."
+  type        = list(string)
+  default     = []
+  validation {
+    condition     = !var.cluster_endpoint_public_access || length(var.cluster_endpoint_public_access_cidrs) > 0
+    error_message = "Public EKS access requires explicit approved CIDRs."
+  }
+}
+
+variable "database_subnet_cidrs" {
+  description = "Private CIDRs used for optional PostgreSQL connectivity."
+  type        = list(string)
+}

@@ -4,6 +4,9 @@ kind: Namespace
 metadata:
   name: {{ include "platform-app.namespace" . }}
   labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
     name: {{ include "platform-app.namespace" . }}
     platform.example.com/environment: {{ .Values.global.environment | quote }}
 {{- end }}

@@ -9,6 +9,7 @@ spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
+  progressDeadlineSeconds: 300
   revisionHistoryLimit: 5
   strategy:
     {{- toYaml .Values.strategy | nindent 4 }}
@@ -28,6 +29,7 @@ spec:
         platform.example.com/environment: {{ .Values.global.environment | quote }}
     spec:
       serviceAccountName: {{ include "platform-app.serviceAccountName" . }}
+      terminationGracePeriodSeconds: 35
       automountServiceAccountToken: false
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -63,11 +65,38 @@ spec:
                   key: APP_EXTERNAL_API_URL
             - name: APP_VERSION
               value: {{ .Values.image.tag | quote }}
+            {{- if .Values.secret.create }}
             - name: APP_DEMO_SECRET
               valueFrom:
                 secretKeyRef:
                   name: {{ include "platform-app.secretName" . }}
                   key: APP_DEMO_SECRET
+            {{- end }}
+            {{- if .Values.database.enabled }}
+            - name: SPRING_PROFILES_ACTIVE
+              value: postgres
+            - name: DB_URL
+              value: {{ required "database.url is required" .Values.database.url | quote }}
+            - name: DB_POOL_SIZE
+              value: {{ .Values.database.poolSize | quote }}
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.credentialsSecret }}
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.credentialsSecret }}
+                  key: password
+            - name: APP_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.apiTokenSecret }}
+                  key: token
+            {{- end }}
+          startupProbe:
+            {{- toYaml .Values.startupProbe | nindent 12 }}
           readinessProbe:
             {{- toYaml .Values.readinessProbe | nindent 12 }}
           livenessProbe:
@@ -93,3 +122,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
 
+      {{- with .Values.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -30,19 +30,6 @@ resource "aws_ecr_lifecycle_policy" "this" {
         action = {
           type = "expire"
         }
-      },
-      {
-        rulePriority = 2
-        description  = "Keep the latest 30 release images"
-        selection = {
-          tagStatus     = "tagged"
-          tagPrefixList = ["dev-", "staging-", "prod-", "main-", "release-"]
-          countType     = "imageCountMoreThan"
-          countNumber   = 30
-        }
-        action = {
-          type = "expire"
-        }
       }
     ]
   })

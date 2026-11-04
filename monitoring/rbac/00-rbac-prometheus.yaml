@@ -8,9 +8,9 @@ metadata:
   name: monitoring
   labels:
     name: monitoring
-    # Baseline allows observability components such as node-exporter while
-    # auditing stricter restricted-mode violations for follow-up hardening.
-    pod-security.kubernetes.io/enforce: baseline
+    # node-exporter needs host namespaces/mounts. Only trusted platform admins
+    # may deploy here; application namespaces enforce restricted Pod Security.
+    pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/audit: restricted
 
 ---
@@ -24,7 +24,6 @@ rules:
   - apiGroups: [""]
     resources:
       - nodes
-      - nodes/proxy
       - services
       - endpoints
       - pods

@@ -17,7 +17,7 @@ config:
   externalApiUrl: https://api.example.com
 
 secret:
-  create: true
+  create: false
   demoSecret: replace-with-external-secrets-or-sealed-secrets
 
 resources:
@@ -46,3 +46,12 @@ autoscaling:
 pdb:
   minAvailable: 2
 
+
+# Prefer spreading the app independently from monitoring replicas.
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: platform-app

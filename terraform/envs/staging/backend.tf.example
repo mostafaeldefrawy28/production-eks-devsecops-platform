@@ -1,11 +1,10 @@
-# Copy this file to backend.tf after creating the S3 bucket and DynamoDB table.
+# Bootstrap terraform/bootstrap/state first. Copy to backend.tf and replace bucket.
 terraform {
   backend "s3" {
-    bucket         = "replace-with-your-terraform-state-bucket"
-    key            = "production-eks-devsecops-platform/staging/terraform.tfstate"
-    region         = "us-east-1"
-    dynamodb_table = "replace-with-your-terraform-lock-table"
-    encrypt        = true
+    bucket       = "REPLACE_WITH_STATE_BUCKET"
+    key          = "production-eks-devsecops-platform/staging/terraform.tfstate"
+    region       = "us-east-1"
+    use_lockfile = true
+    encrypt      = true
   }
 }
-

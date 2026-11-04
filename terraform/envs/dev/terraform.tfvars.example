@@ -1,7 +1,7 @@
 aws_region          = "us-east-1"
 project_name        = "platform"
 environment         = "dev"
-cluster_version     = "1.33"
+cluster_version     = "1.36"
 vpc_cidr            = "10.10.0.0/16"
 private_subnets     = ["10.10.10.0/24", "10.10.20.0/24", "10.10.30.0/24"]
 public_subnets      = ["10.10.110.0/24", "10.10.120.0/24", "10.10.130.0/24"]
@@ -10,3 +10,8 @@ node_instance_types = ["t3.large"]
 node_min_size       = 1
 node_desired_size   = 1
 node_max_size       = 3
+
+# Public API opt-in requires approved operator/VPN CIDRs.
+# cluster_endpoint_public_access_cidrs = ["YOUR_OPERATOR_IPV4/32"]
+# enable_database = true
+# database_multi_az = false

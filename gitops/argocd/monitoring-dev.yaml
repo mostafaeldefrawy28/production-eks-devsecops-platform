@@ -50,6 +50,10 @@ spec:
       targetRevision: main
       path: monitoring/grafana
 
+    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+      targetRevision: main
+      path: monitoring/rules
+
     # Git source for values files
     - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
       targetRevision: main

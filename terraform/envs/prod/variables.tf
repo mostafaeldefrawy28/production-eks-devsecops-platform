@@ -17,9 +17,8 @@ variable "environment" {
 }
 
 variable "cluster_version" {
-  description = "EKS Kubernetes version. Verify supported versions in your AWS region before apply."
+  description = "Explicit EKS version; choose supported versions and upgrade existing clusters one minor at a time."
   type        = string
-  default     = "1.33"
 }
 
 variable "vpc_cidr" {
@@ -55,7 +54,7 @@ variable "single_nat_gateway" {
 variable "cluster_endpoint_public_access" {
   description = "Expose EKS API endpoint publicly. Consider private access plus VPN/bastion for production."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "node_instance_types" {
@@ -93,4 +92,40 @@ variable "ebs_csi_addon_version" {
   type        = string
   default     = null
   nullable    = true
+}
+
+variable "cluster_endpoint_public_access_cidrs" {
+  description = "Approved operator/VPN CIDRs. Required when the public API is enabled."
+  type        = list(string)
+  default     = []
+  validation {
+    condition     = alltrue([for cidr in var.cluster_endpoint_public_access_cidrs : can(cidrnetmask(cidr)) && cidr != "0.0.0.0/0"])
+    error_message = "Use explicit IPv4 operator CIDRs, never 0.0.0.0/0."
+  }
+}
+variable "enable_database" {
+  description = "Opt in to billable RDS and application-secret IRSA."
+  type        = bool
+  default     = false
+}
+variable "database_instance_class" {
+  description = "RDS instance class; size after measuring the workload."
+  type        = string
+  default     = "db.t4g.micro"
+}
+variable "database_multi_az" {
+  description = "RDS standby across AZs; enable for production after cost review."
+  type        = bool
+  default     = true
+}
+
+variable "database_deletion_protection" {
+  description = "Keep true except during an approved teardown with retained backups."
+  type        = bool
+  default     = true
+}
+variable "database_final_snapshot_suffix" {
+  description = "Unique final snapshot suffix; change before an approved teardown."
+  type        = string
+  default     = "retained"
 }
