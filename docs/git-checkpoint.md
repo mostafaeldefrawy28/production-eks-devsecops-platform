@@ -47,14 +47,16 @@ Secret manifests out of Git. Do not stage private/client correspondence or
 unreviewed personal material. Existing screenshot/PDF assets retain their dated
 scope and require manual privacy review; no new AWS screenshot is claimed.
 
-## Publication blocker
+## Subsequent history cleanup
 
-The owner reported unknown/potentially active use of the old Grafana credential.
-Full available history checking found two copies, including an old security doc.
-The local checkpoint therefore **does not certify clean history or readiness
-for public publication**. Rotation is not verified; no history rewrite or force
-push was performed. [Security handoff](security-publication-handoff.md) records
-what must happen first. A local commit does not revoke a leaked credential.
+The original checkpoint's credential blocker was resolved through the bounded
+**decommissioned local credential** classification and owner-authorized history
+cleanup. The obsolete Secret file and historical documentation literal were
+removed from all available local refs. Commit IDs preceding cleanup have changed;
+the six logical checkpoint commits and their project files were preserved.
+[Security handoff](security-publication-handoff.md) records the latest checks and
+remaining boundaries. No remote was pushed or changed. Earlier dated audits are
+historical records, not the current publication decision.
 
 The normal source gate still reports three CRITICAL AWS-0104 findings without
 loading the proposal. AWS deployment remains intentionally deferred. No AWS

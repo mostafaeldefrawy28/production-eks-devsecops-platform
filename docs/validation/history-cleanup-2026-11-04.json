@@ -1,0 +1,159 @@
+{
+  "date": "2026-11-04",
+  "scope": "Owner-authorized local Git history cleanup and post-rewrite validation; no push or AWS operations",
+  "pre_rewrite_head": "44786aa1c44802cad78c1886cfe5711ac588d07f",
+  "rewritten_checkpoint_head": "08e489d1fa79eda5a3480101d3015ebcd6816604",
+  "credential_classification": "DECOMMISSIONED LOCAL CREDENTIAL",
+  "rewrite": {
+    "tool": "git-filter-repo 2.47.0",
+    "all_local_refs": 14,
+    "local_branches": 7,
+    "tags": 0,
+    "existing_commits_preserved": 27,
+    "checkpoint_tree_unchanged": true,
+    "only_two_intended_historical_paths_changed": true,
+    "obsolete_secret_manifest_removed": true,
+    "replacements_applied_to_file_content_and_commit_tag_messages": true,
+    "private_replacement_file_outside_repository": true,
+    "new_real_password_created": false,
+    "subsequent_documentation_update": "Separate documentation-only checkpoint"
+  },
+  "dedicated_regression": {
+    "matching_historical_objects_before": 2,
+    "matching_historical_objects_after": 0,
+    "scope": "All reachable commits/objects across all local branches, remote-tracking/internal refs; no tags exist; current index and working tree",
+    "representations": [
+      "plaintext",
+      "base64",
+      "hex-lowercase",
+      "hex-uppercase"
+    ],
+    "current_tree_matches": 0,
+    "index_matches": 0
+  },
+  "general_secret_scans": {
+    "scanner": "Trivy 0.76.1",
+    "history_findings": 0,
+    "current_source_findings": 0,
+    "scope": "Unique reachable blob, commit and tag contents plus source/index snapshots; no OCR claim"
+  },
+  "rerun_validation": {
+    "python_tests_passed": 36,
+    "java": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "java_real_fresh_postgres_tests_included": true,
+    "java_checkstyle_passed": true,
+    "terraform_fmt_exit_code": 0,
+    "terraform_backend_free_validation": {
+      "terraform/envs/dev": {
+        "init": 0,
+        "validate": 0
+      },
+      "terraform/envs/staging": {
+        "init": 0,
+        "validate": 0
+      },
+      "terraform/envs/prod": {
+        "init": 0,
+        "validate": 0
+      },
+      "terraform/shared/ecr": {
+        "init": 0,
+        "validate": 0
+      },
+      "terraform/bootstrap/state": {
+        "init": 0,
+        "validate": 0
+      },
+      "terraform/shared/dns": {
+        "init": 0,
+        "validate": 0
+      },
+      "terraform/modules/rds": {
+        "init": 0,
+        "validate": 0,
+        "mock-test": 0
+      }
+    },
+    "helm_and_prometheus": {
+      "lint-dev": 0,
+      "template-app-dev": 0,
+      "template-prometheus-dev": 0,
+      "template-loki-dev": 0,
+      "lint-staging": 0,
+      "template-app-staging": 0,
+      "template-prometheus-staging": 0,
+      "template-loki-staging": 0,
+      "lint-prod": 0,
+      "template-app-prod": 0,
+      "template-prometheus-prod": 0,
+      "template-loki-prod": 0,
+      "template-alloy": 0,
+      "template-metrics-server": 0,
+      "template-external-secrets": 0,
+      "rendered-yaml": 0,
+      "prometheus": 0,
+      "rules-kustomize": 0
+    },
+    "source_yaml_json_documents": 60,
+    "actionlint_exit_code": 0,
+    "source_contract_capacity_network_checks_passed": true,
+    "onprem_available_static_checks_exit_code": 0,
+    "local_document_link_check": "Current README, top-level docs and ADR file targets; anchors/external URLs excluded",
+    "runtime_stack_k6_and_failure_scenarios_reexecuted": false,
+    "earlier_dated_runtime_evidence_preserved": true
+  },
+  "security_scan": {
+    "high_critical_dependency_vulnerabilities": 0,
+    "secret_findings": 0,
+    "unresolved_misconfigurations": [
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf"
+      },
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf"
+      },
+      {
+        "id": "AWS-0104",
+        "severity": "CRITICAL",
+        "target": "terraform-aws-modules/eks/aws/node_groups.tf"
+      }
+    ],
+    "exit_code": 1,
+    "exception_proposal_loaded": false,
+    "cloud_release_gate": "blocked"
+  },
+  "publication_hygiene": {
+    "all_reachable_historical_paths_checked": 347,
+    "forbidden_artifact_paths": [],
+    "ignore_checks_passed": 14,
+    "backup_rules_and_raw_history_outside_publication_scope": true,
+    "text_scan_not_binary_privacy_certification": true
+  },
+  "evidence_boundaries": {
+    "aws_deployment": "not executed",
+    "aws_operations_this_pass": false,
+    "k6": "Local benchmark — not production performance evidence.",
+    "sigkill_non_200_before_recovery": 1,
+    "zero_downtime_claim": false
+  },
+  "private_recovery": {
+    "original_bundle_verified": true,
+    "additional_all_ref_bundle_verified_and_restore_tested": true,
+    "contains_removed_sensitive_history": true,
+    "location": "Outside repository; exact inventory retained privately",
+    "retention": "Keep private until independent verification and safe backup of rewritten repository, then delete obsolete sensitive recovery material"
+  },
+  "push_performed": false,
+  "remote_created_or_visibility_changed": false,
+  "publication_decision": "READY FOR PUBLICATION",
+  "decision_scope": "Cleaned source portfolio only; AWS runtime deployment and image/cloud release remain blocked"
+}

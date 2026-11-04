@@ -72,7 +72,8 @@ signatures and multi-region recovery are future work, not implied by this source
 ## Proposed network exception
 
 The normal scanner reports three CRITICAL AWS-0104 findings and blocks
-publication. A **proposed exception expiring 2026-12-02** remains for comparison
+image publication/cloud release. These disclosed findings do not prevent sharing
+the cleaned source as a locally validated portfolio. A **proposed exception expiring 2026-12-02** remains for comparison
 only; the normal CI/source gate does not load it. There is no security-owner
 approval. The HCL guard bounds ports/additional rules but does not restrict
 destination identity: all traffic sharing the worker SG can reach arbitrary

@@ -1,93 +1,65 @@
-# Security and publication handoff — 2026-11-04
+# Security and history cleanup handoff — 2026-11-04
 
-**Local checkpoint prepared; public publication remains blocked.**
-The owner confirmed that use of the old Grafana credential is unknown or may
-still be active. Treat it as compromised. No password was rotated, history
-rewritten, remote force-pushed or visibility changed. AWS remains deferred.
+The owner authorized local history cleanup after the historical Grafana password
+was classified as a **DECOMMISSIONED LOCAL CREDENTIAL**. No remote was pushed,
+force-pushed, created or made public. AWS deployment remains **not executed**.
 
-## Findings from this pass
+## Credential classification and cleanup
 
-- No running/stopped Grafana Docker container was found. The two existing local
-  Kubernetes contexts were unreachable. No AWS cluster or remote Grafana service
-  was queried; no active Grafana endpoint/administrative access is known.
-- A read-only GitLab ref query found four published branches; their commit
-  objects were already available locally. The remote is GitLab, not GitHub.
-- The full available local history was examined across all refs, including
-  remote-tracking/internal refs and commit/tag objects. Before the checkpoint it
-  contained 21 commits, 482 unique blobs and 259 trees.
-- A generic Trivy history-object secret scan returned zero findings. A separate
-  private exact-match check of the known password and encoded form found **two
-  historical blob objects**: `monitoring/secrets/grafana-admin-secret.yaml` and
-  an old `docs/security.md`. Values were never printed or included in this document.
-- Therefore the history is **not clean**, regardless of the generic scanner's
-  zero. Deleting only the manifest path would miss the documentation copy.
+Accessible machine/repository checks found no active Grafana instance, configured
+external endpoint, surviving Grafana identity database, external database binding,
+or current configuration/automation capable of restoring the old credential.
+Docker Desktop mounted storage was checked directly; Kubernetes was disabled.
+This classification does not claim a live password rotation or global revocation.
 
-The [sanitized audit](validation/security-git-hygiene-2026-11-04.json) records
-scope/limitations. Ignored, mode-restricted `reports/security-git-hygiene-2026-11-04/`
-contains the recovery bundle, history snapshot and raw reports. They contain old
-sensitive material and must never be published or added to Git.
+Two matching historical blobs were present: the obsolete Secret manifest and an
+old security document. Owner-authorized `git filter-repo` cleanup removed
+`monitoring/secrets/grafana-admin-secret.yaml` and replaced plaintext/encoded
+representations in remaining file content and commit/tag messages. No real
+replacement password was introduced. All 14 available refs were processed,
+including seven local branches and remote-tracking/internal refs. There were no
+tags. The 27 existing commits and the final checkpoint's project tree were
+preserved before adding this documentation update. No history was squashed.
 
-## Required order before history cleanup
+The dedicated regression check found zero matching reachable objects after
+cleanup, and zero matches in the current index/tree. General secret scanning is
+separate: a generic scanner alone previously missed the known credential.
+[Post-cleanup results](validation/history-cleanup-2026-11-04.json) records the
+rerun validations and scan scope. Earlier dated audits remain unchanged as
+historical evidence; their old publication blockers describe the earlier state.
 
-1. Identify all Grafana accounts/installations and other places where this
-   credential was used/reused. Reset/revoke it on the actual service, with the
-   correct data store and operator identity. Verify the old login fails and the
-   new login works without logging either value; record owner/time/service and
-   verification outcome, not credentials. No endpoint is currently available
-   here to perform or verify this operation.
-2. Store the new credential outside Git; check the proposed tree and its history
-   privately for the new value too. Do not paste it into chat, shell arguments,
-   screenshots or scanner output.
-3. After rotation is confirmed, freeze the selected remote refs and make a fresh
-   isolated mirror, retaining the quarantine backup outside publication scope.
-   Remove the historical Secret path **and replace the old decoded/encoded
-   literals everywhere**, including messages if present, while preserving the
-   rest of the documentation. Do not discard validated working-tree evidence.
-4. Rescan all rewritten reachable refs/objects with both the generic scanner and
-   the known-literal/encoded checks; require zero known occurrences. Review
-   binary screenshots/PDFs manually. The post-rewrite check has not happened.
-5. Coordinate the exact branches/tags and expected remote OIDs before any remote
-   history replacement. Review branch protections, collaborators, hidden refs,
-   forks/caches and required host-side cleanup. Do not mirror-push internal
-   `refs/codex/*`, private backup refs or unrelated branch deletions.
+## Private recovery material
 
-Grafana's configured initial admin password is set on first run; changing a
-Kubernetes Secret/environment value alone is not proof an existing account was
-rotated. Use the correct service UI/API or an operator CLI pointed at its actual
-database/configuration. [Grafana configuration](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#admin_password),
-[Grafana administration](https://grafana.com/docs/grafana/latest/administration/cli/).
+Verified recovery bundles, the replacement mapping, original-history exports and
+raw scan reports remain private outside the repository under the operator's
+local application-data directory. They must never be committed or published.
+The original recovery bundle and a fresh all-ref recovery bundle were verified
+before rewriting. Retain them until the rewritten repository is independently
+verified and safely backed up, then securely remove the obsolete sensitive
+backups and rule file. Local reflogs/unreachable objects are not publishable refs;
+do not use them or an old clone to restore the removed history.
 
-The future isolated rewrite should use a reviewed `git-filter-repo` installation,
-path removal plus `--replace-text` (and `--replace-message` where appropriate).
-Construct its replacement input privately with restricted permissions; no actual
-secret literal belongs in a command or this guide. This command is a **future
-example**, not executed or approved for the current main working copy:
+Generated tools, test data, state, plans, raw reports and credentials remain
+ignored. Secret scanning is text-based and does not establish privacy of images,
+PDFs or ignored operator files. Historical screenshots are local/on-prem evidence,
+not evidence of an AWS deployment. Public sharing must not include private
+operator recovery material.
 
-```bash
-# Only after verified rotation, inside a fresh isolated mirror.
-# portfolio_replacements must point to the private, owner-readable expressions file.
-git filter-repo --sensitive-data-removal \
-  --path monitoring/secrets/grafana-admin-secret.yaml --invert-paths \
-  --replace-text "$portfolio_replacements" \
-  --replace-message "$portfolio_replacements"
-```
+## Future publication and AWS boundaries
 
-Review all known historical paths/renames and replacement variants first.
-[git-filter-repo sensitive-data guidance](https://github.com/newren/git-filter-repo/blob/main/Documentation/git-filter-repo.txt)
-describes the rewrite/ref side effects. Rotation precedes removal and remote
-coordination; [GitHub's cleanup guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
-also explains why old clones/forks and cached references need attention.
+Publish only the reviewed portfolio branch to a separately named GitHub remote.
+Do not use `--mirror`, `--all`, `--tags` or a force push. No GitHub repository or
+remote has been created by this cleanup. A future GitHub publication does not
+clean old history on the original GitLab server, collaborator clones or caches.
+Those require separately authorized, coordinated cleanup.
 
-## GitHub publication is a later gated action
+Three CRITICAL AWS-0104 findings remain unresolved and unsuppressed; they block
+image publication/cloud release. **AWS deployment pending because unrestricted
+worker HTTPS egress has not yet been replaced with validated restricted/private
+egress paths.** Dedicated identity/least-privilege verification and an approved
+ephemeral lab are also prerequisites. No AWS profile configuration, login,
+plan/apply/destroy or resource operation was performed.
 
-The local branch/commits are authorized; publication is conditional on removing
-sensitive material. That condition is not satisfied. No GitHub repository target
-or authenticated GitHub tooling is configured here, and no remote was created,
-rewritten, pushed or made public. Once rotation/cleanup are verified, confirm the
-GitHub owner/repository and publish only the approved clean branch/history.
-A new GitHub remote does not erase sensitive history from the original GitLab.
-
-The three AWS-0104 findings remain visible and block cloud release; they are a
-separate issue from credential cleanup. AWS deployment remains pending because
-unrestricted worker HTTPS egress has not yet been replaced with validated
-restricted/private paths. No AWS identity setup or runtime operation was performed.
+The k6 result remains a local benchmark, not production performance evidence.
+The SIGKILL experiment observed one non-200 request before recovery; no
+zero-downtime or AWS runtime claim follows from the cleanup.

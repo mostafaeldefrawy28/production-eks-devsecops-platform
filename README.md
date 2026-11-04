@@ -286,16 +286,16 @@ suppress those findings. **AWS deployment pending because unrestricted worker
 HTTPS egress has not yet been replaced with validated restricted/private egress
 paths.** [Finding traces and remediation](docs/aws-predeployment-review.md#4-aws-0104-all-three-findings-traced).
 
-The latest checkpoint scan found no generic secret findings or known old-value
-occurrences in 341 source candidates. Earlier finalization scans and their exact
-counts remain recorded in the dated audits. This does
-not certify Git history, ignored local credentials, screenshots or PDFs. An old
-Grafana Secret manifest is still reachable in Git history; credential use/reuse
-and rotation remain unverified. Treat the credential as compromised, even when
-its use is unknown. No value
-was published during this review. A private exact-match check found two
-historical copies; rotation remains unverified and history has not been rewritten.
-[Security handoff](docs/security-publication-handoff.md), [security review](docs/security.md)
+The historical Grafana credential was classified as a **decommissioned local
+credential** after checking accessible runtime, persistent storage, endpoints
+and deployment automation. All 14 local Git refs were rewritten: the obsolete
+Secret manifest was removed and the documentation copy redacted. The dedicated
+plaintext/encoded regression check found **zero occurrences** afterward; the
+generic history secret scan is recorded separately in the cleanup evidence.
+This is bounded local evidence, not proof of revocation on unknown systems.
+Private recovery bundles retain the old history outside this repository.
+Earlier dated audits describe the state before cleanup and remain unchanged.
+[History cleanup and security handoff](docs/security-publication-handoff.md), [security review](docs/security.md)
 and [finalization audit](docs/portfolio-assessment.md#repository-hygiene).
 
 Only sanitized result records belong in Git. Keep credentials, kubeconfig, state,

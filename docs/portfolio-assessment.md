@@ -125,28 +125,19 @@ binary or new AWS proof. Twelve tracked files in the separate personal workspace
 were left unchanged; they are not new checkpoint additions and require their
 own publication/privacy review before active sharing.
 
-**Historical exposure remains open:** the owner reported unknown or potentially
-active use of the old Grafana credential. The available reachable history was
-scanned across all local refs and commit/tag content. Before this checkpoint it
-contained 21 commits and 482 unique blobs. A private exact match of the decoded
-password and encoded form found two historical copies: the Secret manifest and
-an old `docs/security.md`. The generic scanner returned zero, which therefore
-cannot establish clean history. Values were not printed or recorded in the
-sanitized audit.
+**Historical exposure cleanup:** subsequent bounded runtime/storage checks
+classified the Grafana credential as decommissioned locally. Owner-authorized
+history cleanup removed the obsolete Secret and redacted the documentation copy
+across all 14 local refs. The dedicated check found zero matching reachable
+objects; general secret scans and rerun checks are recorded in the
+[cleanup evidence](validation/history-cleanup-2026-11-04.json). No live password
+rotation or global revocation is claimed. Private source-recovery material stays
+outside publication scope. Earlier dated audits preserve the pre-cleanup state.
 
-No active Grafana instance could be reached locally; no password was rotated or
-verified, no history was rewritten and no remote was changed. The
-[security handoff](security-publication-handoff.md) puts verified rotation before
-cleanup/publication. The current source scan found zero generic secret findings
-and no known old-value occurrences in 341 source candidates. Unreachable/reflog-only
-objects, remote hidden/cached/fork copies, screenshot/PDF OCR, private service
-credentials and publication rights are outside that result. Read-only remote
-branch inspection confirmed the advertised GitLab branch objects were already
-available locally. Keep these boundaries visible.
-
-The local checkpoint is authorized independently; public sharing remains blocked
-by credential/privacy gates. AWS-0104 still blocks cloud release. No AWS operation,
-new platform feature or claim of successful cloud deployment was introduced.
+The [security handoff](security-publication-handoff.md) explains publication scope,
+private backups and remote-history limitations. No remote was changed or pushed.
+AWS-0104 continues to block cloud release; no AWS operation or runtime claim was
+introduced. Historical image/PDF privacy remains distinct from text secret scans.
 
 ## Concise technical interview explanation
 
@@ -188,11 +179,10 @@ and evidence do not establish them. [Git checkpoint recommendation](git-checkpoi
 
 ## Security follow-up and CV handoff
 
-The [publication handoff](security-publication-handoff.md) records a full available
-history scan and two known historical copies. Its credential-aware result takes
-precedence over a generic scanner zero. Rotation remains unverified, so history
-cleanup and publication are pending. A logical local checkpoint is a separate,
-owner-authorized action; it does not make the public-sharing condition true.
+The [publication handoff](security-publication-handoff.md) records the completed
+local history cleanup and private-backup boundaries. Dedicated known-credential
+checks supplement general secret scans. Source publication and AWS deployment
+remain separate actions requiring separate authorization.
 [Ready-to-use CV project entry](cv-project-entry.md) includes the 42-test total
 without changing test scope or adding AWS runtime claims.
 
