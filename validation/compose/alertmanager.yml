@@ -1,0 +1,10 @@
+global:
+  resolve_timeout: 30s
+route:
+  receiver: local-evidence
+  group_wait: 1s
+  group_interval: 3s
+  repeat_interval: 1m
+receivers:
+  - name: local-evidence
+# No external messages are sent. Verify receipt through Alertmanager's API.

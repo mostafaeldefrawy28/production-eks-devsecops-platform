@@ -1,0 +1,33 @@
+logging {
+  level = "info"
+}
+discovery.docker "validation" {
+  host = "unix:///var/run/docker.sock"
+  refresh_interval = "3s"
+  filter {
+    name = "label"
+    values = ["com.docker.compose.project=platform-validation", "com.docker.compose.service=app"]
+  }
+}
+discovery.relabel "validation" {
+  targets = []
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label = "app"
+  }
+  rule {
+    target_label = "namespace"
+    replacement = "compose-validation"
+  }
+}
+loki.source.docker "validation" {
+  host = "unix:///var/run/docker.sock"
+  targets = discovery.docker.validation.targets
+  relabel_rules = discovery.relabel.validation.rules
+  forward_to = [loki.write.local.receiver]
+}
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

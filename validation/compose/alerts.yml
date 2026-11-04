@@ -1,0 +1,11 @@
+# Short fixture timers; production alert thresholds remain unchanged.
+groups:
+  - name: validation
+    rules:
+      - alert: ValidationAppUnavailable
+        expr: up{job="platform-app"} == 0
+        for: 6s
+        labels:
+          severity: warning
+        annotations:
+          summary: Disposable local validation alert

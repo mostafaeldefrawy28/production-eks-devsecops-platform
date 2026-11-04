@@ -3,7 +3,7 @@ services:
     image: localstack/localstack:3.8.1
     container_name: platform-localstack
     ports:
-      - "4566:4566"
+      - "127.0.0.1:4566:4566"
     environment:
       SERVICES: ${LOCALSTACK_SERVICES:-sts}
       DEBUG: "0"
@@ -18,4 +18,4 @@ services:
     image: registry:2
     container_name: platform-local-registry
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"

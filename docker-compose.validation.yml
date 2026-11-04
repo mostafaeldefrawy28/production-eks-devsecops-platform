@@ -1,0 +1,101 @@
+# Disposable validation harness, not an AWS/ALB/GitOps deployment.
+name: platform-validation
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: platform
+      POSTGRES_USER: platform_admin_tests
+      POSTGRES_PASSWORD: ${LOCAL_ADMIN_PASSWORD:?Generate a validation env file}
+      APP_DB_PASSWORD: ${LOCAL_DB_PASSWORD:?Generate a validation env file}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./scripts/database/bootstrap.sql:/bootstrap.sql:ro
+      - ./validation/compose/init-db.sh:/docker-entrypoint-initdb.d/01-bootstrap.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U platform_admin_tests -d platform']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    mem_limit: 256m
+  app:
+    image: platform-app:validation-20261102
+    build: ./app
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://postgres:5432/platform?currentSchema=platform&sslmode=disable
+      DB_USERNAME: platform_app
+      DB_PASSWORD: ${LOCAL_DB_PASSWORD:?Generate a validation env file}
+      APP_API_TOKEN: ${APP_API_TOKEN:?Generate a validation env file}
+      APP_ENVIRONMENT: compose-validation
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ['127.0.0.1:18082:8080']
+    read_only: true
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=128m']
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O- http://127.0.0.1:8080/actuator/health/readiness | grep -q UP']
+      interval: 3s
+      timeout: 5s
+      start_period: 60s
+      retries: 30
+  edge:
+    image: nginx:1.28-alpine
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - ./validation/compose/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports: ['127.0.0.1:18083:8080']
+    mem_limit: 64m
+  prometheus:
+    # Match the existing pinned kube-prometheus-stack workload versions.
+    image: quay.io/prometheus/prometheus:v2.48.0
+    command: ['--config.file=/etc/prometheus/prometheus.yml', '--storage.tsdb.retention.time=1h']
+    volumes:
+      - ./validation/compose/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./validation/compose/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ['127.0.0.1:19090:9090']
+    mem_limit: 256m
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.26.0
+    command: ['--config.file=/etc/alertmanager/alertmanager.yml']
+    volumes:
+      - ./validation/compose/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports: ['127.0.0.1:19093:9093']
+    mem_limit: 96m
+  loki:
+    image: grafana/loki:2.6.1
+    command: ['-config.file=/etc/loki/local.yml']
+    volumes:
+      - ./validation/compose/loki.yml:/etc/loki/local.yml:ro
+    ports: ['127.0.0.1:13100:3100']
+    mem_limit: 256m
+  alloy:
+    image: grafana/alloy:v1.21.3
+    command: ['run', '--server.http.listen-addr=0.0.0.0:12345', '--storage.path=/tmp/alloy', '/etc/alloy/config.alloy']
+    user: '473'
+    group_add: ['${DOCKER_GID:?Set Docker socket group ID}']
+    volumes:
+      - ./validation/compose/config.alloy:/etc/alloy/config.alloy:ro
+      # This trusted, local fixture can access the Docker API. :ro is NOT an API ACL.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+    mem_limit: 192m
+  grafana:
+    image: grafana/grafana:10.1.5
+    environment:
+      GF_SECURITY_ADMIN_USER: validation
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Generate a validation env file}
+    volumes:
+      - ./validation/compose/datasources.yml:/etc/grafana/provisioning/datasources/validation.yml:ro
+      - ./validation/compose/dashboards.yml:/etc/grafana/provisioning/dashboards/validation.yml:ro
+      - ./monitoring/grafana/platform-app-dashboard.json:/var/lib/grafana/dashboards/platform-app.json:ro
+    ports: ['127.0.0.1:13000:3000']
+    mem_limit: 256m
+volumes:
+  database:

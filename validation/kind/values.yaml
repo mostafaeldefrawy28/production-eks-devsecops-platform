@@ -1,0 +1,30 @@
+# Validation-only overlay. Does not modify documented AWS/prod values.
+global:
+  environment: local-validation
+namespace:
+  name: platform-validation
+image:
+  repository: platform-app
+  tag: validation-20261102
+  pullPolicy: Never
+replicaCount: 2
+autoscaling:
+  enabled: false
+serviceMonitor:
+  enabled: false
+ingress:
+  enabled: false
+networkPolicy:
+  enabled: false # kindnet is not proof of VPC CNI policy enforcement.
+database:
+  enabled: true
+  url: jdbc:postgresql://postgres:5432/platform?currentSchema=platform&sslmode=disable
+  credentialsSecret: platform-database
+  apiTokenSecret: platform-api-token
+readinessProbe:
+  initialDelaySeconds: 0
+  periodSeconds: 2
+  failureThreshold: 2
+livenessProbe:
+  initialDelaySeconds: 0
+  periodSeconds: 5
