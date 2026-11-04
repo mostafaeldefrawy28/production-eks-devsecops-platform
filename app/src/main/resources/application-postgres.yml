@@ -1,0 +1,29 @@
+# Explicit opt-in: the default application still runs without a database.
+spring:
+  autoconfigure:
+    exclude: []
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      connection-timeout: 3000
+      validation-timeout: 1000
+  flyway:
+    default-schema: platform
+    schemas: platform
+    create-schemas: false
+    clean-disabled: true
+
+platform:
+  api-token: ${APP_API_TOKEN}
+
+management:
+  endpoint:
+    health:
+      group:
+        readiness:
+          include: readinessState,db
+        liveness:
+          include: livenessState

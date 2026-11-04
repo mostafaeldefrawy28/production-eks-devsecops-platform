@@ -10,10 +10,15 @@ RUN mvn -B clean package
 
 FROM eclipse-temurin:17-jre-alpine
 LABEL org.opencontainers.image.title="platform-app" \
-      org.opencontainers.image.description="Demo Spring Boot service for EKS DevSecOps GitOps platform" \
-      org.opencontainers.image.source="https://github.com/replace-org/production-eks-devsecops-platform"
+      org.opencontainers.image.description="Spring Boot service for the EKS DevSecOps GitOps platform"
 
-RUN addgroup -S app && adduser -S app -G app
+# Refresh the affected runtime package; the image scan verifies the installed fix.
+RUN apk upgrade --no-cache brotli-libs \
+    && addgroup -S app && adduser -S app -G app \
+    && mkdir -p /etc/rds-ca \
+    && wget -q https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
+         -O /etc/rds-ca/global-bundle.pem \
+    && chmod 444 /etc/rds-ca/global-bundle.pem
 WORKDIR /app
 
 COPY --from=build /workspace/target/platform-app.jar /app/platform-app.jar
