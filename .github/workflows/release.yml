@@ -1,0 +1,78 @@
+name: Publish and propose GitOps promotion
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Protected target environment
+        type: choice
+        options: [staging, prod]
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.environment }}
+  cancel-in-progress: false
+jobs:
+  guard:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo 'Only reviewed main commits can enter the release path.'
+  gates:
+    needs: guard
+    uses: ./.github/workflows/ci.yml
+    with:
+      require_sonar: true
+    secrets: inherit
+  publish:
+    needs: gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: scanned-image
+      - name: Check release configuration and scanned artifact
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
+        run: |
+          test -n "$AWS_ROLE_ARN" && test -n "$AWS_REGION" && test -n "$ECR_REPOSITORY_URI"
+          sha256sum -c platform-app.tar.sha256
+          docker load -i platform-app.tar
+          docker image inspect "platform-app:ci-$GITHUB_SHA" > /dev/null
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: github-${{ github.run_id }}
+      - name: Publish exactly the scanned image
+        id: publish
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
+        run: |
+          registry="${ECR_REPOSITORY_URI%%/*}"
+          aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
+          image_tag="sha-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker tag "platform-app:ci-$GITHUB_SHA" "$ECR_REPOSITORY_URI:$image_tag"
+          docker push "$ECR_REPOSITORY_URI:$image_tag"
+          echo "tag=$image_tag" >> "$GITHUB_OUTPUT"
+      - name: Propose a reviewable GitOps change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_ENV: ${{ inputs.environment }}
+          IMAGE_REPOSITORY: ${{ vars.ECR_REPOSITORY_URI }}
+          IMAGE_TAG: ${{ steps.publish.outputs.tag }}
+        run: ./scripts/propose-gitops-promotion.sh

@@ -122,3 +122,12 @@ trivy-image: ## Scan locally built image
 
 validate: ## Run portable validation script
 	./scripts/validate.sh
+
+.PHONY: validate-platform load-test
+validate-platform:
+	./scripts/validate-platform.sh
+
+load-test:
+	@test -n "$(BASE_URL)" || (echo 'Set BASE_URL to your test environment'; exit 2)
+	mkdir -p reports
+	k6 run --summary-export reports/k6-summary.json -e BASE_URL="$(BASE_URL)" load-tests/platform.js

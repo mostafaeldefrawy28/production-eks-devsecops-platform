@@ -1,0 +1,13 @@
+# Proposed 30-day exception for local review, not a claim of closed egress.
+# CI also runs check-egress-policy.py to reject any broadening of the pinned module.
+misconfigurations:
+  - id: AVD-AWS-0104
+    paths:
+      - terraform-aws-modules/eks/aws/node_groups.tf
+    expired_at: 2026-12-02
+    statement: >-
+      ADR-008: pinned EKS 20.37.2 node SG allows public TCP/443 for AWS APIs and
+      external addon image registries through NAT. Default all-port egress is
+      disabled. Source guard and negative tests enforce that this exception
+      cannot silently permit other public ports. Review/remove by expiry;
+      mirror external images and design VPC endpoint/proxy egress before closure.

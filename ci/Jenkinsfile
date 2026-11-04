@@ -12,7 +12,7 @@ pipeline {
     string(name: 'AWS_REGION', defaultValue: 'us-east-1', description: 'AWS region containing ECR and EKS.')
     string(name: 'AWS_ACCOUNT_ID', defaultValue: '123456789012', description: 'AWS account ID. Replace in Jenkins job configuration.')
     string(name: 'ECR_REPOSITORY', defaultValue: 'platform-app', description: 'ECR repository name.')
-    booleanParam(name: 'PROMOTE', defaultValue: true, description: 'Commit the new image tag to the GitOps environment values file.')
+    booleanParam(name: 'PROMOTE', defaultValue: false, description: 'Commit the new image tag to the GitOps environment values file.')
   }
 
   tools {
@@ -71,7 +71,7 @@ pipeline {
           set -eu
           TF_PLUGIN_CACHE_DIR="$(mktemp -d)"
           export TF_PLUGIN_CACHE_DIR
-          for TF_ROOT in terraform/envs/dev terraform/envs/staging terraform/envs/prod terraform/shared/ecr; do
+          for TF_ROOT in terraform/envs/dev terraform/envs/staging terraform/envs/prod terraform/shared/ecr terraform/bootstrap/state terraform/shared/dns; do
             TF_DATA_DIR="$(mktemp -d)"
             export TF_DATA_DIR
             terraform -chdir="${TF_ROOT}" init -backend=false -input=false -lockfile=readonly -no-color
@@ -178,6 +178,10 @@ pipeline {
         withCredentials([usernamePassword(credentialsId: env.GIT_CREDENTIALS_ID, usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
           sh '''
             set -eu
+            git fetch origin main
+            git merge-base --is-ancestor HEAD origin/main
+            PROMOTION_BRANCH="gitops/jenkins-${BUILD_NUMBER}-${TARGET_ENV}"
+            git switch -c "${PROMOTION_BRANCH}" origin/main
             VALUES_FILE="gitops/environments/${TARGET_ENV}/app-values.yaml"
             IMAGE_REPOSITORY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}"
 
@@ -189,13 +193,12 @@ pipeline {
             git add "${VALUES_FILE}"
             git diff --cached --quiet && exit 0
             git commit -m "chore(gitops): promote ${TARGET_ENV} to ${IMAGE_TAG}"
-            REMOTE_URL="$(git config --get remote.origin.url)"
-            if echo "${REMOTE_URL}" | grep -q '^https://'; then
-              AUTH_REMOTE="$(echo "${REMOTE_URL}" | sed "s#https://#https://${GIT_USER}:${GIT_TOKEN}@#")"
-            else
-              AUTH_REMOTE="${REMOTE_URL}"
-            fi
-            git push "${AUTH_REMOTE}" "HEAD:${BRANCH_NAME:-main}"
+            ASKPASS_SCRIPT="$(mktemp)"
+            trap 'rm -f "${ASKPASS_SCRIPT}"' EXIT
+            printf '%s\n' '#!/bin/sh' 'case "$1" in *Username*) printf "%s" "$GIT_USER";; *Password*) printf "%s" "$GIT_TOKEN";; esac' > "${ASKPASS_SCRIPT}"
+            chmod 700 "${ASKPASS_SCRIPT}"
+            GIT_ASKPASS="${ASKPASS_SCRIPT}" GIT_TERMINAL_PROMPT=0 git -c credential.helper= push origin "HEAD:refs/heads/${PROMOTION_BRANCH}"
+            echo "Open a reviewed PR/MR from ${PROMOTION_BRANCH} into main before Argo synchronization."
           '''
         }
       }

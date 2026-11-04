@@ -19,7 +19,6 @@ app/target/
 
 # Terraform
 **/.terraform/
-**/.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 crash.log
@@ -48,3 +47,23 @@ monitoring/secrets/grafana-admin-secret.yaml
 onprem/.vagrant/
 onprem/artifacts/
 *.retry
+
+# Local backend bindings, credentials, load results and validation caches
+**/backend.tf
+*.tfplan
+.trivycache/
+*.pem
+!**/*.pem.example
+
+# Portfolio hygiene: operator inputs and generated cloud artifacts
+*.tfvars
+*.tfvars.json
+*.plan.json
+*.tfplan.json
+.aws/
+kubeconfig
+kubeconfig.*
+!kubeconfig.example
+*.key
+*.p12
+*.pfx

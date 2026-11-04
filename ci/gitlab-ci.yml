@@ -77,7 +77,7 @@ terraform-validate:
     - |
       set -eu
       export TF_PLUGIN_CACHE_DIR="$(mktemp -d)"
-      for tf_root in terraform/envs/dev terraform/envs/staging terraform/envs/prod terraform/shared/ecr; do
+      for tf_root in terraform/envs/dev terraform/envs/staging terraform/envs/prod terraform/shared/ecr terraform/bootstrap/state terraform/shared/dns; do
         export TF_DATA_DIR="$(mktemp -d)"
         terraform -chdir="${tf_root}" init -backend=false -input=false -lockfile=readonly -no-color
         terraform -chdir="${tf_root}" validate -no-color
