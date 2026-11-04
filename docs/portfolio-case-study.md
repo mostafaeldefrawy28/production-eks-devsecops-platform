@@ -1,5 +1,10 @@
 # Designing and Validating a Secure, Observable Cloud-Native Delivery Platform
 
+> Current portfolio scope: [locally validated platform, AWS intentionally deferred](portfolio-assessment.md).
+> Historical claims and commit snapshots below retain their original dates.
+
+> Historical baseline. The 2026-11-02 upgrade changes current application/CI/infra sources. Use [current runtime validation](container-validation.md) and [upgrade report](production-upgrade-report.md) for new claims; evidence below retains its original scope.
+
 ## Executive Summary
 
 **Role:** Platform / DevSecOps engineering case study. **Problem:** catch failures at the boundaries between infrastructure, delivery and observability before a release. **Stack:** Terraform, AWS EKS *target*, Kubernetes, Helm, Argo CD, GitLab CI, Prometheus, Grafana and Loki.

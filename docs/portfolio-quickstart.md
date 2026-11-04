@@ -1,10 +1,15 @@
 # Safe Local Verification Guide
 
+See the [current local/runtime record](container-validation.md) and
+[portfolio assessment](portfolio-assessment.md). AWS deployment is intentionally
+deferred; the checks below are static and do not establish the runtime results.
+
 This guide checks repository configuration **without AWS credentials, Terraform plan/apply, deployment, CI triggers or image publication**. Run it from the repository root on a reviewed commit and record the exact SHA (`git rev-parse HEAD`) and each command's exit code. A local pass does not prove cluster or release runtime.
 
 ## Prerequisites
 
-- Python 3 with `PyYAML` for the test suite and policy/rule scripts.
+- Python 3 with the pinned dependencies in `requirements-validation.txt`
+  (`PyYAML` and `python-hcl2`) for the test suite and policy/rule scripts.
 - Helm 3. The monitoring validators need the locally available `prometheus-community/kube-prometheus-stack` chart version `54.2.2` and `grafana/loki-stack` version `2.10.3`. They may fail if those chart repositories or versions are not already cached; **do not install or download them silently**.
 - Terraform for the optional formatting check; no provider initialization is needed for `fmt`.
 - `promtool` only for the optional real rule-syntax checks. The wrapper intentionally returns exit 2 if `promtool` is absent. The Phase 12 report used verified Prometheus v2.48.0, but that temporary binary is not a repository dependency.

@@ -1,5 +1,10 @@
 # Evidence Matrix — Production EKS DevSecOps Platform
 
+> Current portfolio scope: [locally validated platform, AWS intentionally deferred](portfolio-assessment.md).
+> Historical claims and commit snapshots below retain their original dates.
+
+> Historical baseline. The 2026-11-02 upgrade changes current application/CI/infra sources. Use [current runtime validation](container-validation.md) and [upgrade report](production-upgrade-report.md) for new claims; evidence below retains its original scope.
+
 This matrix covers local `main` at `b5e878dee6f434d8766fc280e8be071734418a34` plus the documentation-only edits in the current working tree. That commit is also on the pushed `phase13/observability-portfolio` branch; public `main` is still `1f089a43a1e3a6adba20b10ee526d977fdcf8746`. Earlier local reports are **recorded**, not rerun for this review. Phase 11/12 commands were executed in this workspace in earlier phases. A green validation pipeline on an older SHA cannot validate the newer commit or any protected release.
 
 ## Evidence Classes

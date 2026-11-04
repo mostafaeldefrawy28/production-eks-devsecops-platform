@@ -14,3 +14,13 @@ kubectl get secret grafana-admin-credentials --namespace monitoring
 ```
 
 The last command checks existence without displaying either value. Do not run these commands merely to validate the repository; they require an intended cluster and authorization. If the previously tracked password was ever used, rotate it before publishing or deploying: deleting the manifest from the current tree does not remove it from Git history.
+
+## Current publication gate
+
+The owner reports unknown or potentially active use of the historical credential.
+Treat it as compromised. No active Grafana instance could be reached locally;
+rotation was not performed or verified. A full available history check found a
+second copy in an older `docs/security.md`, so deleting this manifest path alone
+would be incomplete. See the [rotation/history/publication handoff](../../docs/security-publication-handoff.md).
+No value is included in that handoff. Do not claim clean history or publish while
+this credential gate remains unresolved.

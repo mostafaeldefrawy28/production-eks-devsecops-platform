@@ -1,5 +1,10 @@
 # Runtime Validation and Publication Backlog
 
+> Historical backlog and commit/pipeline snapshot. Current AWS execution is
+> intentionally deferred; local Docker/kind results and current sharing limits
+> are in the [portfolio assessment](portfolio-assessment.md). The historical
+> Grafana credential issue below remains unresolved.
+
 This is a decision backlog, **not a claim that any AWS or release test has run**. Phase 11/12 source and initial portfolio docs are in local commit `b5e878d` and the pushed `phase13/observability-portfolio` branch, while public `main` remains at `1f089a4`; the current documentation-only edits are not committed. Active external promotion of the repository should wait for the security prerequisites below. No task here authorizes cloud spend, secret access, state mutation, or production deployment.
 
 ## Security Prerequisites Before Active Outreach

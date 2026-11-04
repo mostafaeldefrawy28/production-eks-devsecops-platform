@@ -1,5 +1,7 @@
 # Promtail to Grafana Alloy Migration
 
+> Update 2026-11-02: opt-in Alloy values and an Argo example now exist. See [current migration steps](monitoring.md#centralized-logs-and-alloy-cutover). Cutover/label/replay parity still need runtime validation.
+
 ## Decision
 
 The current EKS implementation keeps its existing Loki + Promtail path so Phase 0 does not break a validated workflow. Promtail is now a legacy compatibility path in this repository.
