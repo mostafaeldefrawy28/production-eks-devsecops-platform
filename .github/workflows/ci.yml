@@ -67,6 +67,8 @@ jobs:
       - name: Validate Prometheus rules and observability tests
         run: |
           python3 -m pip install --quiet PyYAML
+          curl -fsSL https://github.com/prometheus/prometheus/releases/download/v3.5.0/prometheus-3.5.0.linux-amd64.tar.gz | tar -xz
+          sudo install -m 0755 prometheus-3.5.0.linux-amd64/promtool /usr/local/bin/promtool
           python3 scripts/check-prometheus-rules.py \
             monitoring/prometheus/rules-platform-app.yaml \
             monitoring/observability/01-observability-stack-monitoring.yaml
