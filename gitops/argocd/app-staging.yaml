@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+    - repoURL: https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git
       targetRevision: main
       path: helm/platform-app
       helm:
@@ -16,7 +16,7 @@ spec:
         valueFiles:
           - values.yaml
           - $values/gitops/environments/staging/app-values.yaml
-    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+    - repoURL: https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git
       targetRevision: main
       ref: values
   destination:

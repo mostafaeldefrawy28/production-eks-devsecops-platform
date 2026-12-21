@@ -18,8 +18,8 @@ app/target/
 !.env.example
 
 # Terraform
+# .terraform.lock.hcl files are tracked for reproducible provider versions.
 **/.terraform/
-**/.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 crash.log
@@ -28,7 +28,8 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
-terraform.tfvars
+*.tfvars
+!**/*.tfvars.example
 *.auto.tfvars
 *.auto.tfvars.json
 
@@ -42,7 +43,13 @@ checkov-report.*
 # Kubernetes generated manifests
 rendered/
 *.kubeconfig
+kubeconfig*
 monitoring/secrets/grafana-admin-secret.yaml
+
+# CI build artifacts
+platform-app-image.tar
+platform-app-image.tar.sha256
+app/.m2/
 
 # On-prem Vagrant/Ansible runtime state
 onprem/.vagrant/

@@ -31,27 +31,27 @@ spec:
           - $values/monitoring/loki/values-staging.yaml
 
     # RBAC, NetworkPolicy, placeholder secrets, and monitoring-of-monitoring resources
-    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+    - repoURL: https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git
       targetRevision: main
       path: monitoring/rbac
       directory:
         recurse: true
-    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+    - repoURL: https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git
       targetRevision: main
       path: monitoring/secrets
       directory:
         recurse: true
-    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+    - repoURL: https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git
       targetRevision: main
       path: monitoring/observability
       directory:
         recurse: true
-    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+    - repoURL: https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git
       targetRevision: main
       path: monitoring/grafana
 
     # Git source for values files
-    - repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+    - repoURL: https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git
       targetRevision: main
       ref: values
 

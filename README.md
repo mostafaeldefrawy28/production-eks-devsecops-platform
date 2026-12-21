@@ -1,6 +1,6 @@
 # Production EKS DevSecOps Platform with GitOps and Observability
 
-Production-style DevSecOps portfolio project with Terraform, a Spring Boot application, GitLab CI release definitions, GitOps manifests, and Prometheus/Grafana/Loki configuration. **AWS EKS deployment, protected-tag release, and end-to-end observability runtime have not been verified.**
+Production-style DevSecOps portfolio project with Terraform, a Spring Boot application, GitLab CI release definitions, a GitHub Actions validation workflow, GitOps manifests, and Prometheus/Grafana/Loki configuration. **AWS EKS deployment, protected-tag release, and end-to-end observability runtime have not been verified.**
 
 This project consolidates the strongest patterns from the original DevOps project ideas into one standalone, recruiter-friendly, engineer-runnable platform. It is intentionally structured as an end-to-end platform rather than separate tutorials.
 
@@ -270,11 +270,15 @@ If AWS variables are absent, AWS-dependent jobs are skipped while local validati
 Useful GitLab jobs:
 
 - `monitoring-rules-validate`: validates PrometheusRule CRD syntax through the project helper.
-- `docker-build`, `trivy-image`, and `docker-push`: build, scan, and then push the image when the `main` branch and required AWS variables are present.
+- `docker-build`, `trivy-image`, and `docker-push`: build, scan, and then push the image only on a protected `release-vX.Y.Z` tag; `docker-push` is manual and requires the AWS variables above.
 - `localstack-image-pipeline`: manual AWS-free image build/push/pull test.
 - `helm-validate`: validates the app chart.
 - `monitoring-helm-validate`: renders Prometheus and Loki chart values.
-- `gitops-update`: manual GitOps promotion on `main`.
+- `gitops-update`: manual job on a protected release tag that proposes a Draft GitOps promotion merge request; it does not update `main` directly.
+
+### GitHub Actions
+
+`.github/workflows/ci.yml` mirrors the validation jobs for the GitHub copy of this repository: Maven Checkstyle and unit tests, Terraform validation for all four roots, Helm lint/template, Prometheus rule validation with the observability unit tests, and the Trivy filesystem scan using the same pinned image as GitLab CI. Release-only jobs (ECR push, GitOps promotion, SonarQube Quality Gate) are not reproduced there.
 
 ### Jenkins
 
@@ -308,7 +312,7 @@ helm upgrade --install argocd argo/argo-cd --namespace argocd --wait
 Validate the Git repository URL before applying applications:
 
 ```bash
-git ls-remote https://gitlab.com/defo14/production-eks-devsecops-platform.git HEAD
+git ls-remote https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git HEAD
 ```
 
 For public repositories, apply the environment apps:
@@ -332,7 +336,7 @@ For private repositories, add credentials to Argo CD first:
 ```bash
 kubectl -n argocd create secret generic repo-production-platform \
   --from-literal=type=git \
-  --from-literal=url=https://gitlab.com/defo14/production-eks-devsecops-platform.git \
+  --from-literal=url=https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git \
   --from-literal=username=<gitlab-username> \
   --from-literal=password=<gitlab-token> \
   --dry-run=client -o yaml | kubectl label -f - argocd.argoproj.io/secret-type=repository --local -o yaml | kubectl apply -f -
@@ -801,7 +805,7 @@ apk add --no-cache aws-cli
 Validate the repo:
 
 ```bash
-git ls-remote https://gitlab.com/defo14/production-eks-devsecops-platform.git HEAD
+git ls-remote https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git HEAD
 ```
 
 If the repository is private, add Argo CD repository credentials before applying applications.
