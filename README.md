@@ -1,5 +1,7 @@
 # Production EKS DevSecOps Platform with GitOps and Observability
 
+[![CI](https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform/actions/workflows/ci.yml)
+
 Production-style DevSecOps portfolio project with Terraform, a Spring Boot application, GitLab CI release definitions, a GitHub Actions validation workflow, GitOps manifests, and Prometheus/Grafana/Loki configuration. **AWS EKS deployment, protected-tag release, and end-to-end observability runtime have not been verified.**
 
 This project consolidates the strongest patterns from the original DevOps project ideas into one standalone, recruiter-friendly, engineer-runnable platform. It is intentionally structured as an end-to-end platform rather than separate tutorials.
