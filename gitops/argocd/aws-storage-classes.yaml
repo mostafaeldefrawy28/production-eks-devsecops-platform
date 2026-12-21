@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://gitlab.com/defo14/production-eks-devsecops-platform.git
+    repoURL: https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git
     targetRevision: main
     path: gitops/cluster-addons
     directory:
