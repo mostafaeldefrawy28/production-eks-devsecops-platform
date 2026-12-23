@@ -45,6 +45,14 @@ This matrix covers local `main` at `b5e878dee6f434d8766fc280e8be071734418a34` pl
 | Grafana uses an existing Secret reference instead of a current committed password manifest | [`kube-prometheus-stack-values.yaml`](../monitoring/prometheus/kube-prometheus-stack-values.yaml), [Secret procedure](../monitoring/secrets/README.md) | Current-tree source inspection; no credential values opened | **Source-code verified** for current reference; historical exposure **candidate-reported**, rotation **not verified** | Determine use, rotate/invalidate where applicable, safe history review |
 | LocalStack/registry smoke path is available | [`localstack-ecr-smoke.sh`](../scripts/localstack-ecr-smoke.sh), [`Makefile`](../Makefile) | `make localstack-ecr-smoke` (not run locally in this review); historical GitLab `localstack-image-pipeline` job metadata | **Source-code verified**; job status `success` is observed on exact older `main` SHA `1f089a4`, but its logs and behavior were not reviewed. | Inspect sanitized job log/artifact before claiming what it proved; no AWS/ECR runtime inferred. |
 
+## December 23, 2026 evidence refresh
+
+The local [command transcript](evidence/round7-static-validation.txt) was captured at main commit `16992c9`. Terraform format validation, Helm lint and rendering for dev/staging/prod, and all 27 Python tests passed. A locally executed promtool 2.54.1 parsed 32 custom rules successfully. The binary came from an unrelated local monitoring lab, and executed against the EKS repository's rule files only. No EKS resources were accessed. Terraform initialization/validation, Maven, remote monitoring-chart renders and container scanning were not rerun as part of this local evidence refresh.
+
+The GitHub Actions [main run](https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform/actions/runs/51237026341) reported success for exact SHA `16992c919cf8c9cf76c7ed584df786c33b0d55b3`. This is GitHub validation metadata. The separate GitLab protected-release pipeline and runtime claims remain subject to the existing evidence requirements.
+
+The [architecture export](screenshots/architecture.png) renders the README source diagram using Mermaid CLI 11.17.1. It represents source-defined controls and intended deployment paths. No AWS deployment, release or observability screenshot was produced.
+
 ## Excluded Claims
 
 No AWS EKS production deployment, provisioning-time improvement, application count, uptime/SLO, cost reduction, or alert-delivery metric is inferred from this repository. Freelance-project numbers in the separate [proof-of-work checklist](Mostafa-DevOps-EU-Workspace/docs/EVIDENCE_CHECKLIST.md) require their own artifacts and must not be attributed to this EKS case study. The old baseline's PrometheusRule “PASS” label despite missing `promtool` is superseded for syntax claims by the Phase 12 execution above.
