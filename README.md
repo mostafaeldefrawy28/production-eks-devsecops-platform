@@ -22,6 +22,8 @@ This project consolidates the strongest patterns from the original DevOps projec
 - [Helm deployment](#helm-deployment)
 - [Monitoring and logging](#monitoring-and-logging)
 - [Security and DevSecOps](#security-and-devsecops)
+- [Design decisions & trade-offs](#design-decisions--trade-offs)
+- [What I would do next](#what-i-would-do-next)
 - [Validation commands](#validation-commands)
 - [Troubleshooting](#troubleshooting)
 - [Cleanup](#cleanup)
@@ -216,6 +218,20 @@ Use the [monitoring runbook](docs/monitoring-runbook.md) for prerequisites, inst
 The platform defines Trivy filesystem and image scanning, optional Checkov IaC scans, SonarQube Quality Gate, immutable image tags, scoped IAM/RBAC and runtime-only secret handling. Production credentials, TLS certificates and account-specific backend settings must be provisioned separately; see the [security notes](docs/security.md), including the historical Grafana credential finding.
 
 The [security and promotion runbook](docs/delivery-runbook.md#security-and-devsecops) contains scan commands, secret management options, immutable-tag examples and the environment promotion model. A protected-tag release publishes the scanned artifact and proposes a Draft MR for reviewed promotion.
+
+## Design decisions & trade-offs
+
+- Separate Terraform roots for dev, staging, production and shared ECR isolate state and environment changes. The benefit is smaller review and failure boundaries, while shared module updates still require validation across every root.
+- Managed EKS and Helm provide a common Kubernetes deployment model with probes, HPA, PDB and scoped RBAC. The trade-off is AWS control-plane and worker cost plus the operational work of configuring networking, IAM and ingress.
+- Argo CD reads reviewed environment-specific values and the release pipeline proposes a Draft merge request for promotion. This leaves an auditable approval point, at the cost of extra coordination during releases and rollback.
+- Protected-tag releases require quality and security gates plus manual publication. This reduces the chance of publishing an unreviewed image but depends on configured GitLab runners, registry credentials and SonarQube availability.
+- Prometheus, Grafana and optional Loki/Promtail provide a consistent observability design across environments. Retention, storage, access control and alert tuning add operational overhead, and runtime behavior still needs testing.
+
+## What I would do next
+
+- Validate an authorized EKS environment including IAM, network policies, ingress and workload health, then record the teardown and actual costs.
+- Exercise the protected-tag release and GitOps promotion/rollback against a real runner and document each gate.
+- Run alert firing, dashboard and log-ingestion checks and complete the documented Alloy migration.
 
 ## Validation Commands
 
