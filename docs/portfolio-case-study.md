@@ -6,6 +6,8 @@
 
 **Verified or recorded checks:** four Terraform roots passed local `init`/`validate` in the [Phase 6 record](p0-static-gate-phase6.md); Phase 14 reran 27/27 Python tests locally; Phase 12 ran real strict `promtool` lint for 32 custom rules, while 227 rendered vendor rules per environment passed syntax only with a [documented lint exception](evidence-matrix.md). GitLab's public API shows [12 successful validation jobs on `1f089a4`](https://gitlab.com/defo14/production-eks-devsecops-platform/-/pipelines/2947334170); that is **not** a pipeline for the newer local `b5e878d` commit.
 
+The [December 23 evidence refresh](evidence-matrix.md#december-23-2026-evidence-refresh) adds a rendered architecture diagram and current-tree local command output for Helm, Terraform formatting, 27 Python tests and 32 Prometheus rules, together with the successful GitHub main validation result for the exact inspected SHA.
+
 **Boundary:** this is a production-style design with local static evidence, not an AWS deployment or a production-operations case study. Published `main` currently points to `1f089a4`; local `main` and the pushed `phase13/observability-portfolio` branch point to `b5e878d`. These documentation revisions are not yet published.
 
 ### Why this matters to a small engineering team

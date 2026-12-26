@@ -10,7 +10,7 @@ This project consolidates the strongest patterns from the original DevOps projec
 
 - [Portfolio evidence](#portfolio-evidence)
 - [Architecture](#architecture)
-- [Tools used](#tools-used)
+- [Tools and integrations](#tools-and-integrations)
 - [Platform status](#platform-status)
 - [Repository structure](#repository-structure)
 - [Quick start](#quick-start)
@@ -39,27 +39,31 @@ Start with the [case study](docs/portfolio-case-study.md), [claim-to-evidence ma
 The diagram shows source-defined validation and the intended, runtime-unverified release and deployment paths.
 
 ```mermaid
-flowchart LR
+flowchart TD
     Git[Git repository] --> Validate[Branch / MR / main validation]
     Git --> Tag[Protected release-vX.Y.Z tag]
-    Tag --> Gates[Mandatory validation and SonarQube gate]
-    Gates --> Build[Build and Trivy image scan]
-    Build --> Approval[Manual publication approval]
-    Approval --> ECR[Amazon ECR]
-    ECR --> Proposal[Manual Draft GitOps MR]
-    Proposal --> Review[Reviewed values change]
-    Review -.-> Argo[Argo CD]
-    TF[Terraform environments] -.-> EKS[AWS EKS]
-    Argo -.-> EKS
+    subgraph Release["Source-defined protected release controls"]
+      Tag --> Gates[Mandatory validation and SonarQube gate]
+      Gates --> Build[Build and Trivy image scan]
+      Build --> Approval[Manual publication approval]
+      Approval --> ECR[Amazon ECR]
+      ECR --> Proposal[Manual Draft GitOps MR]
+      Proposal --> Review[Reviewed values change]
+    end
+    subgraph Runtime["Intended AWS runtime — unverified"]
+      TF[Terraform environment roots] -.-> EKS[AWS EKS]
+      Argo[Argo CD] -.-> EKS
+      EKS -.-> Obs[Prometheus / Grafana / Loki / Alertmanager]
+    end
+    Review -.-> Argo
     ECR -.-> EKS
-    EKS -.-> Observability[Prometheus / Grafana / Loki / Alertmanager]
 ```
 
 Normal GitLab branch/MR/main validation does not publish images or deploy workloads. A protected-tag release requires passing gates and manual approval. The GitOps job proposes a Draft MR; Argo CD reconciliation, AWS runtime and the protected release path remain unverified.
 
 See the [case-study architecture](docs/portfolio-case-study.md#system-architecture), [component and AWS details](docs/architecture.md), and the [CI/CD flow](docs/ci-cd-flow.md).
 
-## Tools Used
+## Tools and integrations
 
 AWS EKS, Amazon ECR, Terraform, IAM/OIDC, Docker, Spring Boot, Maven, Jenkins, GitLab CI, SonarQube, Trivy, Checkov, Helm, Kubernetes, Argo CD, Prometheus, Grafana, Alertmanager, Loki, Promtail, ServiceMonitor, PrometheusRule, HPA, PDB, RBAC, ConfigMaps, Secrets, and Ingress TLS placeholders.
 
@@ -280,7 +284,10 @@ For intentional AWS teardown, see the [cleanup runbook](docs/deployment-runbook.
 
 ## Screenshots
 
-See the [screenshot checklist](docs/deployment-runbook.md#screenshots) and [runtime/publication backlog](docs/runtime-validation-backlog.md) for evidence to gather. Capture real outputs and store them under [`docs/screenshots/`](docs/screenshots/).
+- [Rendered architecture diagram (PNG)](docs/screenshots/architecture.png) — exported from the source-defined diagram above. The release control path and intended AWS runtime are labeled explicitly.
+- [December 23, 2026 local static validation output](docs/evidence/round7-static-validation.txt) — Terraform formatting, three Helm environment lint/render checks, 27 Python tests and syntax checks for 32 Prometheus rules. The [GitHub main run on 16992c9](https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform/actions/runs/51237026341) completed successfully.
+
+The diagram and command output establish the design and locally exercised checks. AWS console, EKS workloads, GitOps reconciliation, dashboards from a deployed EKS environment and protected-tag release screenshots remain in the [runtime evidence backlog](docs/runtime-validation-backlog.md). See the [screenshot checklist](docs/deployment-runbook.md#screenshots).
 
 ## CV Bullets
 
