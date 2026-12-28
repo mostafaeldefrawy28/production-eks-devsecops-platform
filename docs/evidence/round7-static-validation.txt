@@ -1,0 +1,37 @@
+EKS local static validation (credential-free)
+2026-12-23 10:03:19 UTC
+16992c9
+$ terraform fmt -recursive -check terraform
+Terraform formatting passed
+$ helm version --short
+v3.16.2+g13654a5
+$ make helm-lint helm-template
+helm lint helm/platform-app -f gitops/environments/dev/app-values.yaml
+==> Linting helm/platform-app
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+helm lint helm/platform-app -f gitops/environments/staging/app-values.yaml
+==> Linting helm/platform-app
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+helm lint helm/platform-app -f gitops/environments/prod/app-values.yaml
+==> Linting helm/platform-app
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+helm template platform-app-dev helm/platform-app -f gitops/environments/dev/app-values.yaml --namespace platform-dev > /tmp/platform-app-dev.yaml
+helm template platform-app-staging helm/platform-app -f gitops/environments/staging/app-values.yaml --namespace platform-staging > /tmp/platform-app-staging.yaml
+helm template platform-app-prod helm/platform-app -f gitops/environments/prod/app-values.yaml --namespace platform-prod > /tmp/platform-app-prod.yaml
+$ python3.12 -m pytest tests/ -q
+...........................                                              [100%]
+27 passed in 142.99s (0:02:22)
+
+$ promtool --version
+promtool, version 2.54.1 (branch: HEAD, revision: e6cfa720fbe6280153fab13090a483dbd40bece3)
+  build user:       root@812ffd741951
+  build date:       20240827-10:56:41
+$ python scripts/check-prometheus-rules.py monitoring/prometheus/rules-platform-app.yaml monitoring/observability/01-observability-stack-monitoring.yaml
+Checking /tmp/tmpmam9c5ce.yaml
+  SUCCESS: 32 rules found
