@@ -11,7 +11,7 @@ RUN mvn -B clean package
 FROM eclipse-temurin:17-jre-alpine
 LABEL org.opencontainers.image.title="platform-app" \
       org.opencontainers.image.description="Demo Spring Boot service for EKS DevSecOps GitOps platform" \
-      org.opencontainers.image.source="https://github.com/replace-org/production-eks-devsecops-platform"
+      org.opencontainers.image.source="https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform"
 
 RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app

@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform/actions/workflows/ci.yml)
 
-Production-style DevSecOps portfolio project with Terraform, a Spring Boot application, GitLab CI release definitions, a GitHub Actions validation workflow, GitOps manifests, and Prometheus/Grafana/Loki configuration. **AWS EKS deployment, protected-tag release, and end-to-end observability runtime have not been verified.**
+This project models a Spring Boot service on AWS EKS with Terraform, Helm, Argo CD and Prometheus, Grafana and Loki. **The evidence covers local checks and GitHub Actions validation. AWS deployment, protected releases and live observability remain unverified.**
 
-This project consolidates the strongest patterns from the original DevOps project ideas into one standalone, recruiter-friendly, engineer-runnable platform. It is intentionally structured as an end-to-end platform rather than separate tutorials.
+GitHub is the source of truth. Argo CD reads the chart and environment values from GitHub `main`. The [GitLab mirror](https://gitlab.com/defo14/production-eks-devsecops-platform) carries the separate release definitions. The [archive/gitlab-history](https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform/tree/archive/gitlab-history) branch preserves the earlier GitLab history.
 
 ## Contents
 
@@ -59,19 +59,19 @@ flowchart TD
     ECR -.-> EKS
 ```
 
-Normal GitLab branch/MR/main validation does not publish images or deploy workloads. A protected-tag release requires passing gates and manual approval. The GitOps job proposes a Draft MR; Argo CD reconciliation, AWS runtime and the protected release path remain unverified.
+GitHub Actions validates pull requests and pushes to `main`. The protected-tag path in the diagram belongs to the GitLab mirror. Its manual GitOps job proposes a draft merge request on GitLab. Argo CD reads GitHub, so a promotion must reach GitHub `main` before it can affect that source. Automatic synchronization between the two hosts remains unverified.
 
 See the [case-study architecture](docs/portfolio-case-study.md#system-architecture), [component and AWS details](docs/architecture.md), and the [CI/CD flow](docs/ci-cd-flow.md).
 
 ## Tools and integrations
 
-AWS EKS, Amazon ECR, Terraform, IAM/OIDC, Docker, Spring Boot, Maven, Jenkins, GitLab CI, SonarQube, Trivy, Checkov, Helm, Kubernetes, Argo CD, Prometheus, Grafana, Alertmanager, Loki, Promtail, ServiceMonitor, PrometheusRule, HPA, PDB, RBAC, ConfigMaps, Secrets, and Ingress TLS placeholders.
+AWS EKS, Amazon ECR, Terraform, IAM/OIDC, Docker, Spring Boot, Maven, GitHub Actions, GitLab CI, Jenkins, SonarQube, Trivy, Checkov, Helm, Kubernetes, Argo CD, Prometheus, Grafana, Alertmanager, Loki, Promtail, ServiceMonitor, PrometheusRule, HPA, PDB, RBAC, ConfigMaps, Secrets, and Ingress TLS placeholders.
 
 ## Platform Status
 
 This repository contains source for an intended managed AWS EKS platform, not evidence of a deployed cluster. Its historical baseline, AWS-dependent areas, and known placeholders are documented in [docs/current-state.md](docs/current-state.md), with older results in [docs/baseline-validation.md](docs/baseline-validation.md).
 
-GitLab `main` validation reports SonarQube availability explicitly. When `SONAR_HOST_URL` or `SONAR_TOKEN` is configured, the mandatory Quality Gate runs and fails if the configuration is incomplete or the gate fails. With neither variable set, the pipeline reports **SonarQube not configured**; it does not claim a SonarQube pass. Protected-tag releases always require a successful SonarQube Quality Gate. GitLab release runtime and AWS EKS runtime remain unverified; see [Phase 10 release readiness](docs/phase10-release-readiness.md).
+The [GitHub Actions run for `184003b`](https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform/actions/runs/52229691371) passed all four validation jobs on `main`. The [local validation transcript](docs/evidence/gitops-validation.txt) records the checks on this change, including deliberate failures in an isolated copy.
 
 The second platform track is a self-managed [on-prem HA Kubernetes lab](onprem/README.md). It is being added incrementally without replacing the EKS path. New on-prem logging will use Grafana Alloy; the existing EKS Promtail path remains supported during the documented [Promtail-to-Alloy migration](docs/promtail-to-alloy.md).
 
@@ -179,16 +179,26 @@ Real plans and applies require AWS access and intentional cost review. See the [
 | Path | Scope |
 | --- | --- |
 | [GitHub Actions](.github/workflows/ci.yml) | Maven Checkstyle/tests, four Terraform roots, Helm, Prometheus/observability and Trivy FS validation |
-| [GitLab CI](ci/gitlab-ci.yml) | Validation, protected-tag release definitions and optional LocalStack validation |
+| [GitLab mirror pipeline](ci/gitlab-ci.yml) | Validation, protected-tag ECR release and draft GitOps promotion definitions, optional LocalStack validation |
 | [Jenkins](ci/Jenkinsfile) | Separate, runtime-unverified pipeline |
 
-For GitLab, a protected release tag selects mandatory quality and security gates, image build and scan, manual publication and a manual Draft GitOps MR. SonarQube configuration and Quality Gate outcomes are reported separately.
+On the mirror, a protected `release-vX.Y.Z` tag requires a passing SonarQube Quality Gate, an image scan and manual approval for ECR publication and the draft GitOps merge request. Without SonarQube configuration, ordinary mirror validation reports `not configured`.
 
 See the [delivery runbook](docs/delivery-runbook.md#cicd) for job details, variables, Jenkins tools and credentials, and the [release readiness guide](docs/phase10-release-readiness.md) for remaining runtime checks.
 
 ## GitOps with Argo CD
 
-Application definitions and environment values live in [`gitops/`](gitops/). Argo CD uses the Helm chart and per-environment configuration. A local override uses `platform-app:local` with ALB ingress and autoscaling disabled and one replica. A real promotion requires review of the proposed values change.
+The [Argo CD applications](gitops/argocd/) use the GitHub repository and `main` for both the Helm chart and the [environment values](gitops/environments/). The [example environment](.env.example) and [OCI source label](app/Dockerfile) identify the same project. The local override uses `platform-app:local` with one replica and disables ingress and autoscaling.
+
+**Image references.** The [GitHub workflow](.github/workflows/ci.yml) only validates. It defines no GHCR image or tags. The [mirror release jobs](ci/gitlab-ci.yml) use ECR with the repository `platform-app` and default region `us-east-1`. They derive the tag from the target environment, pipeline ID and short commit SHA.
+
+```text
+${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${TARGET_ENV}-${CI_PIPELINE_IID}-${CI_COMMIT_SHORT_SHA}
+```
+
+The example account `123456789012` and the `dev-bootstrap`, `staging-bootstrap` and `prod-bootstrap` tags are placeholders. The repository has no verified published image for those environments. The release job checks the published URI before proposing a change to the selected values file. The chart's `dev-placeholder` and environment-specific `*-latest` examples also need a real image reference before deployment.
+
+The example DNS names, API URLs, ACM certificate ARN, TLS Secret names and demo secret require environment-specific configuration. The [security notes](docs/security.md) describe the required replacements.
 
 See the [Argo CD runbook](docs/deployment-runbook.md#gitops-with-argo-cd) for installation, public/private repository configuration, optional monitoring Applications and the Minikube override. See the [GitOps flow](docs/gitops-flow.md) for the intended reconciliation and rollback model.
 
@@ -221,7 +231,7 @@ Use the [monitoring runbook](docs/monitoring-runbook.md) for prerequisites, inst
 
 The platform defines Trivy filesystem and image scanning, optional Checkov IaC scans, SonarQube Quality Gate, immutable image tags, scoped IAM/RBAC and runtime-only secret handling. Production credentials, TLS certificates and account-specific backend settings must be provisioned separately; see the [security notes](docs/security.md), including the historical Grafana credential finding.
 
-The [security and promotion runbook](docs/delivery-runbook.md#security-and-devsecops) contains scan commands, secret management options, immutable-tag examples and the environment promotion model. A protected-tag release publishes the scanned artifact and proposes a Draft MR for reviewed promotion.
+The [security and promotion runbook](docs/delivery-runbook.md#security-and-devsecops) contains scan commands, secret management options, immutable-tag examples and the environment promotion model. The mirror defines manual publication of the scanned artifact and a separate draft promotion request.
 
 ## Design decisions & trade-offs
 
@@ -287,7 +297,7 @@ For intentional AWS teardown, see the [cleanup runbook](docs/deployment-runbook.
 - [Rendered architecture diagram (PNG)](docs/screenshots/architecture.png) — exported from the source-defined diagram above. The release control path and intended AWS runtime are labeled explicitly.
 - [December 23, 2026 local static validation output](docs/evidence/round7-static-validation.txt) — Terraform formatting, three Helm environment lint/render checks, 27 Python tests and syntax checks for 32 Prometheus rules. The [GitHub main run on 16992c9](https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform/actions/runs/51237026341) completed successfully.
 
-The diagram and command output establish the design and locally exercised checks. AWS console, EKS workloads, GitOps reconciliation, dashboards from a deployed EKS environment and protected-tag release screenshots remain in the [runtime evidence backlog](docs/runtime-validation-backlog.md). See the [screenshot checklist](docs/deployment-runbook.md#screenshots).
+The diagram describes the design. The command output records the local checks. AWS console, EKS workloads, GitOps reconciliation, dashboards from a deployed EKS environment and protected-tag release screenshots remain in the [runtime evidence backlog](docs/runtime-validation-backlog.md). See the [screenshot checklist](docs/deployment-runbook.md#screenshots).
 
 ## CV Bullets
 
