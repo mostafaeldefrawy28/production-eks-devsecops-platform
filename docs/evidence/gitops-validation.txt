@@ -1,0 +1,191 @@
+Local GitOps and validation checks, 2026-12-29 UTC
+
+Source base and tool versions
+
+2026-12-29T04:24:05Z
+184003be48a4723180e5102bf65425077a6c8b98
+Terraform v1.17.2
+v3.16.2+g13654a5
+Python 3.12.16
+pytest 9.2.0
+promtool, version 3.5.0 (branch: HEAD, revision: 8be3a9560fbdd18a94dedec4b747c35178177202)
+ca9ef132c098fbd2bc1d54351956061e2c9d92e9	refs/heads/archive/gitlab-history
+184003be48a4723180e5102bf65425077a6c8b98	refs/heads/main
+
+GitHub main CI for the base commit
+
+https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform/actions/runs/52229691371
+
+The local changes update the GitOps example, OCI source label and documentation. The release jobs and environment values are unchanged.
+
+Repository and image checks from the local Git remote, Argo CD manifests and CI definitions
+
+GitOps sample and OCI source match GitHub origin https://github.com/mostafaeldefrawy28/production-eks-devsecops-platform.git main
+24 Argo CD Git sources point to the same repository and revision
+dev $values/gitops/environments/dev/app-values.yaml platform-dev
+staging $values/gitops/environments/staging/app-values.yaml platform-staging
+prod $values/gitops/environments/prod/app-values.yaml platform-prod
+GitHub workflow GHCR references and docker push commands 0
+AWS_REGION us-east-1
+ECR_REPOSITORY platform-app
+AWS_ACCOUNT_ID is empty in CI defaults
+docker-build IMAGE_TAG="${TARGET_ENV}-${CI_PIPELINE_IID}-${CI_COMMIT_SHORT_SHA}" IMAGE_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${IMAGE_TAG}"
+docker-push IMAGE_TAG="${TARGET_ENV}-${CI_PIPELINE_IID}-${CI_COMMIT_SHORT_SHA}" IMAGE_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${IMAGE_TAG}"
+gitops-update IMAGE_TAG="${TARGET_ENV}-${CI_PIPELINE_IID}-${CI_COMMIT_SHORT_SHA}" IMAGE_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${IMAGE_TAG}"
+
+These were the Deployment images rendered from the environment values. The account and bootstrap tags are examples.
+
+dev platform-dev 123456789012.dkr.ecr.us-east-1.amazonaws.com/platform-app:dev-bootstrap
+staging platform-staging 123456789012.dkr.ecr.us-east-1.amazonaws.com/platform-app:staging-bootstrap
+prod platform-prod 123456789012.dkr.ecr.us-east-1.amazonaws.com/platform-app:prod-bootstrap
+
+The checks below ran in an isolated copy. Each error was introduced temporarily and the same command was rerun after restoration.
+
+Unformatted assignment in terraform/envs/dev/variables.tf
+$ terraform fmt -recursive -check terraform
+terraform/envs/dev/variables.tf
+exit=3
+After restoring the original file
+$ terraform fmt -recursive -check terraform
+exit=0
+
+Provider initialization with the committed lockfiles and no backend
+
+$ terraform -chdir=terraform/envs/dev init -backend=false -input=false -lockfile=readonly -no-color
+
+Terraform has been successfully initialized!
+
+Temporary provider reference to var.undeclared_region in terraform/envs/dev/main.tf
+$ terraform -chdir=terraform/envs/dev validate -no-color
+Error: Reference to undeclared input variable
+  23:   region = var.undeclared_region
+exit=1
+After restoring the original file
+Success! The configuration is valid.
+exit=0
+
+$ terraform -chdir=terraform/envs/staging init -backend=false -input=false -lockfile=readonly -no-color
+
+Terraform has been successfully initialized!
+
+Temporary provider reference to var.undeclared_region in terraform/envs/staging/main.tf
+$ terraform -chdir=terraform/envs/staging validate -no-color
+Error: Reference to undeclared input variable
+  23:   region = var.undeclared_region
+exit=1
+After restoring the original file
+Success! The configuration is valid.
+exit=0
+
+$ terraform -chdir=terraform/envs/prod init -backend=false -input=false -lockfile=readonly -no-color
+
+Terraform has been successfully initialized!
+
+Temporary provider reference to var.undeclared_region in terraform/envs/prod/main.tf
+$ terraform -chdir=terraform/envs/prod validate -no-color
+Error: Reference to undeclared input variable
+  23:   region = var.undeclared_region
+exit=1
+After restoring the original file
+Success! The configuration is valid.
+exit=0
+
+$ terraform -chdir=terraform/shared/ecr init -backend=false -input=false -lockfile=readonly -no-color
+
+Terraform has been successfully initialized!
+
+Temporary provider reference to var.undeclared_region in terraform/shared/ecr/main.tf
+$ terraform -chdir=terraform/shared/ecr validate -no-color
+Error: Reference to undeclared input variable
+  13:   region = var.undeclared_region
+exit=1
+After restoring the original file
+Success! The configuration is valid.
+exit=0
+
+Unclosed YAML list for replicaCount in dev
+$ helm lint helm/platform-app -f gitops/environments/dev/app-values.yaml
+Error: failed to parse gitops/environments/dev/app-values.yaml: error converting YAML to JSON: yaml: line 14: did not find expected ',' or ']'
+exit=1
+After restoring the original file
+1 chart(s) linted, 0 chart(s) failed
+exit=0
+
+Unclosed YAML list for replicaCount in dev
+$ helm template platform-app-dev helm/platform-app -f gitops/environments/dev/app-values.yaml --namespace platform-dev
+Error: failed to parse gitops/environments/dev/app-values.yaml: error converting YAML to JSON: yaml: line 14: did not find expected ',' or ']'
+exit=1
+After restoring the original file
+kind: Deployment
+          image: "123456789012.dkr.ecr.us-east-1.amazonaws.com/platform-app:dev-bootstrap"
+exit=0
+
+Unclosed YAML list for replicaCount in staging
+$ helm lint helm/platform-app -f gitops/environments/staging/app-values.yaml
+Error: failed to parse gitops/environments/staging/app-values.yaml: error converting YAML to JSON: yaml: line 14: did not find expected ',' or ']'
+exit=1
+After restoring the original file
+1 chart(s) linted, 0 chart(s) failed
+exit=0
+
+Unclosed YAML list for replicaCount in staging
+$ helm template platform-app-staging helm/platform-app -f gitops/environments/staging/app-values.yaml --namespace platform-staging
+Error: failed to parse gitops/environments/staging/app-values.yaml: error converting YAML to JSON: yaml: line 14: did not find expected ',' or ']'
+exit=1
+After restoring the original file
+kind: Deployment
+          image: "123456789012.dkr.ecr.us-east-1.amazonaws.com/platform-app:staging-bootstrap"
+exit=0
+
+Unclosed YAML list for replicaCount in prod
+$ helm lint helm/platform-app -f gitops/environments/prod/app-values.yaml
+Error: failed to parse gitops/environments/prod/app-values.yaml: error converting YAML to JSON: yaml: line 14: did not find expected ',' or ']'
+exit=1
+After restoring the original file
+1 chart(s) linted, 0 chart(s) failed
+exit=0
+
+Unclosed YAML list for replicaCount in prod
+$ helm template platform-app-prod helm/platform-app -f gitops/environments/prod/app-values.yaml --namespace platform-prod
+Error: failed to parse gitops/environments/prod/app-values.yaml: error converting YAML to JSON: yaml: line 14: did not find expected ',' or ']'
+exit=1
+After restoring the original file
+kind: Deployment
+          image: "123456789012.dkr.ecr.us-east-1.amazonaws.com/platform-app:prod-bootstrap"
+exit=0
+
+Temporarily renamed manual_confirmation on docker-push in ci/gitlab-ci.yml
+$ python3.12 -m pytest tests/ -q -p no:cacheprovider
+FAILED tests/test_ci_gates.py::GitLabGateTests::test_ecr_push_requires_manual_approval
+1 failed, 26 passed in 62.02s (0:01:02)
+exit=1
+After restoring the original file
+27 passed in 28.82s
+exit=0
+
+Replaced the PlatformAppEndpointDown expression with sum(
+$ python3 scripts/check-prometheus-rules.py monitoring/prometheus/rules-platform-app.yaml monitoring/observability/01-observability-stack-monitoring.yaml
+/tmp/tmp9a_z1ipv.yaml: 6:11: group "platform-app.availability", rule 1, "PlatformAppEndpointDown": could not parse expression: 1:5: parse error: unclosed left parenthesis
+exit=1
+After restoring the original file
+  SUCCESS: 32 rules found
+exit=0
+
+Additional local checks from make validate
+
+ok: kube-prometheus-stack template dev
+ok: loki-stack template dev
+ok: kube-prometheus-stack template staging
+ok: loki-stack template staging
+ok: kube-prometheus-stack template prod
+ok: loki-stack template prod
+ok: phase 0 documentation and dashboard provisioning
+NOT RUN: Vagrant validation requires both Vagrant and VirtualBox.
+ok: on-prem phase 1 static validation
+skip: kubectl not found, no rendered manifests, or no reachable cluster
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+ok: maven tests
+skip: trivy not found
+skip: checkov not found
+
+No Terraform plan or apply, AWS deployment, registry push, Argo CD reconciliation or live alert delivery was performed.
